@@ -636,4 +636,6 @@ export default {
   "Cut square to the Z axis (up–down), keeping the half away from you.": "Schnitt senkrecht zur Z-Achse (oben–unten); die Hälfte, die von Ihnen weg liegt, bleibt.",
   "Where the cut is: drag to slide it from one end of the part to the other (Shift + scroll also works).": "Wo der Schnitt liegt: ziehen, um ihn von einem Ende des Teils zum anderen zu schieben (Umschalt + Mausrad geht auch).",
   "the face curves over past 45° near the plate there, so a brace can’t follow it up — try a steeper part of the side": "die Fläche kippt dort schon nahe am Druckbett über 45°, sodass eine Stützrippe ihr nicht nach oben folgen kann — wähle einen steileren Teil der Seite",
+  "Gusset density": "Seitenstützen-Dichte",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Wie viele Seitenstützen und Ringe Auto setzt. Nach RECHTS ziehen, um sie dichter zu setzen und bei einem großen Teil länger zu suchen; nach LINKS für weniger. Wände stellt Flächenabdeckung weiter unten ein.",
 };

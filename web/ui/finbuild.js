@@ -126,6 +126,8 @@ export function finOpts(isl = islands) {
            straightWalls: autoLike() && !el('straight-walls').checked ? false : undefined,
            autoGussets: autoLike() && el('auto-gussets').checked ? true : undefined,
            autoHoops: autoLike() && el('auto-hoops').checked ? true : undefined,
+           // ...and how many (fins/gussets.js gussetDensity); Draw's paint bucket too
+           gussetDensity: el('gusset-density').valueAsNumber / 100,
            tines: el('tines').checked,
            tineDensity: el('tine-density').valueAsNumber / 100,
            layerHeight: el('layer-height').valueAsNumber,

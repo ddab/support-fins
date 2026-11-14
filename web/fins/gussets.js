@@ -20,6 +20,10 @@
  *      run under the hole), or where a gusset can't be stood;
  *   4. whatever none of those could hold stays bare, and the readout says so.
  *
+ * How many go in is the Gusset density slider (`opts.gussetDensity`, 0 sparse .. 1
+ * dense, gussetDensity below): how near a gusset a red point must be to count as held,
+ * and how many red points are tried before Auto stops looking.
+ *
  * Each one is built by gusset.js / hoop.js exactly as a drawn one is (clearance, side,
  * other supports), from a "click" found here: the side nearest a red point, just
  * under it, and the overhang out to its edge along that side's normal.
@@ -41,11 +45,23 @@ export const AUTO_GUSSET = {
   under: 0.5,       // mm under the underside the side is looked for
   ray: 0.5,         // mm: the look's step (refined to 0.05 on a hit)
   rise: 3,          // mm: the underside climbing more than this ends the overhang
-  tries: 60,        // red points tried for the bare red
+  // red points tried for the bare red, and the reach (mm) a point counts as held
+  // within, at Gusset density sparse / middle / dense (gussetDensity). The middle's
+  // reach is the walls' (fill.js fillReach at the default coverage)
+  tries: [60, 200, 600],
+  reach: [8, fillReach(0.5), 2.5],
   wallTries: 40,    // red points tried per tall wall
   swaps: 12,        // tall walls tried, tallest first
   skip: 2,          // mm: a red point this near one that failed isn't tried again
 };
+
+/** Gusset density `d` (0 sparse .. 1 dense; 0.5 when unset) as { tries, reach }: each
+ *  straight between AUTO_GUSSET's sparse, middle and dense values, the tries rounded. */
+export function gussetDensity(d) {
+  const t = Math.max(0, Math.min(1, Number.isFinite(d) ? d : 0.5));
+  const at = ([lo, mid, hi]) => (t <= 0.5 ? lo + (mid - lo) * (t / 0.5) : mid + (hi - mid) * ((t - 0.5) / 0.5));
+  return { tries: Math.round(at(AUTO_GUSSET.tries)), reach: at(AUTO_GUSSET.reach) };
+}
 
 /**
  * `built` (Auto's) with its gussets and hoops added, and the walls they replace
@@ -58,7 +74,8 @@ export function autoGussets(topo, result, rot, opts, built) {
   if (opts.straightWalls === false) built = dropFins(built, new Set(built.fins.filter((f) => straight(f, built))));
   if (!gussets && !hoops) return built;
   const tris = seatedPartTris(topo, rot, result.offset);
-  const R = fillReach(Math.max(0, Math.min(1, opts.coverage ?? 0.5)));
+  const density = gussetDensity(opts.gussetDensity);
+  const R = density.reach;
   const ctx = { topo, rot, offset: result.offset, tris, gussets, hoops,
                 fin: { topo, rot, offset: result.offset, tines: opts.tines !== false,
                        tineDensity: opts.tineDensity, layerHeight: opts.layerHeight } };
@@ -102,7 +119,7 @@ export function autoGussets(topo, result, rot, opts, built) {
   // 2 + 3. The red still bare.
   const near = holds([...built.fins, ...placed.map((g) => g.fin)]);
   const bare = leftoverPoints(topo, result, rot, near, cls);
-  if (bare.length) placed.push(...fill(ctx, bare, gridOf(built, result, null, placed), near, AUTO_GUSSET.tries, stats));
+  if (bare.length) placed.push(...fill(ctx, bare, gridOf(built, result, null, placed), near, density.tries, stats));
   if (!placed.length) return { ...built, autoGussets: stats };
 
   // Appended as the short walls are: triangles after Auto's, a fin record each.

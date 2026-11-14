@@ -428,12 +428,13 @@ sway braces.
 
 | feature | value | rationale |
 |---|---|---|
-| what it aims at | the red the walls leave bare, and the red a wall **≥ 10 mm** tall (`AUTO_GUSSET.minWall`) holds that no staying support holds; held as Full coverage measures it (`reachOf`, `fillReach`) | the same scoreboard as the fill, so "held" means one thing |
+| what it aims at | the red the walls leave bare, and the red a wall **≥ 10 mm** tall (`AUTO_GUSSET.minWall`) holds that no staying support holds; held as Full coverage measures it (`reachOf`), within the Gusset density's reach of a support's top | the same scoreboard as the fill, so "held" means one thing |
+| Gusset density | the slider (`opts.gussetDensity`, 0..1, middle by default; `gussetDensity`): the reach a red point counts as held within, **8 / 6 / 2.5 mm** at sparse / middle / dense, and the tries for the bare red, **60 / 200 / 600**; straight between them. Wide-face coverage no longer sets the gussets' reach. Draw's paint bucket reads it too | denser puts gussets closer together; more tries keep a big part from running out before its red does. Body9 (12 overhangs, 7,400 mm² of red): 38 / 81 / 157 gussets, 768 / 304 / 363 mm² bare -- the rest no side reaches |
 | the side | from a red point, **0.5 mm** under it, the solid looked for in **16** directions; the nearest two upright faces (≤ 30° lean) whose normal points back at the red | the side under the overhang, wherever it is round the point |
 | reach | out along the side's normal while the underside stays within **3 mm** of where it started (`AUTO_GUSSET.rise`), less 0.3 mm; then **0.7 ×** that if refused | to the overhang's edge, not up the next step |
 | gusset or hoop | a hoop first where the overhang there has a closed free edge (a hole); else a gusset; a hoop if no gusset stands | a gusset straight out runs under the hole |
 | swapping a wall | tallest first, at most **12**: kept unless it is **≥ 3 ×** (`AUTO_GUSSET.taller`) as tall as the gussets that replace it **and** they hold **≥ 95 %** (`AUTO_GUSSET.held`) of its red | a short wall is sturdy and leaves no tine marks up the side |
-| how many | most red first, a point near (2 mm) one that failed not tried again; **60** tries for the bare red, **40** per wall | bounded on a big part |
+| how many | most red first, a point near (2 mm) one that failed not tried again; the Gusset density's tries for the bare red (**200** in the middle; it was 60), **40** per wall | bounded on a big part, but not before a big part's red |
 | Straight walls unticked | Auto's straight walls and wedges dropped first (a curved wall stays), so only the curves, gussets and hoops hold the part | the user's choice; the readout says what's bare |
 | Worker | the topology keeps its vertex ids when Hoops is ticked (`hoop.js edgesFrom` follows the edge by them) | dropped otherwise, as before |
 

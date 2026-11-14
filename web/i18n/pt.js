@@ -629,4 +629,6 @@ export default {
   "Cut square to the Z axis (up–down), keeping the half away from you.": "Cortar perpendicular ao eixo Z (cima–baixo), mantendo a metade mais longe de si.",
   "Where the cut is: drag to slide it from one end of the part to the other (Shift + scroll also works).": "Onde fica o corte: arraste para o deslizar de uma ponta da peça à outra (Shift + roda também funciona).",
   "the face curves over past 45° near the plate there, so a brace can’t follow it up — try a steeper part of the side": "a face se curva além de 45° perto da mesa nesse ponto, então uma escora não consegue acompanhá-la para cima — escolha uma parte mais íngreme da lateral",
+  "Gusset density": "Densidade de escoras",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Quantas escoras e anéis o Auto coloca. Arraste para a DIREITA para os pôr mais próximos e procurar por mais tempo numa peça grande; para a ESQUERDA para menos. As paredes são definidas por Cobertura de face larga, abaixo.",
 };

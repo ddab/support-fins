@@ -147,6 +147,11 @@
       "date": "2026-11-01",
       "check": "easy",
       "text": "Draw's paint bucket fills a whole overhang with the Line, Curve, Gusset or Hoop you picked, and the Section view can cut across X, Y or Z with a slider for where."
+    },
+    {
+      "date": "2026-11-13",
+      "check": "held",
+      "text": "A Gusset density slider under Auto can use sets how many gussets and hoops Auto places, and Auto now keeps looking longer, so a part with big overhangs gets far more of them by default."
     }
   ]
 }
