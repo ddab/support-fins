@@ -147,6 +147,11 @@
       "date": "2026-11-01",
       "check": "easy",
       "text": "Draw's paint bucket fills a whole overhang with the Line, Curve, Gusset or Hoop you picked, and the Section view can cut across X, Y or Z with a slider for where."
+    },
+    {
+      "date": "2026-11-06",
+      "check": "easy",
+      "text": "Draw has Circle: click a centre, then a rim, for a ring wall under a round overhang, stood as two halves that each break away; the paint bucket's Circle rings a round overhang, clear of a hole in it."
     }
   ]
 }

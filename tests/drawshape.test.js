@@ -25,7 +25,7 @@ function session() {
   };
 }
 
-const CLICKS = { line: ['start', 'place'], curve: ['start', 'end', 'place'], gusset: ['side', 'reach'], hoop: ['side', 'reach'] };
+const CLICKS = { line: ['start', 'place'], curve: ['start', 'end', 'place'], circle: ['start', 'place'], gusset: ['side', 'reach'], hoop: ['side', 'reach'] };
 
 Deno.test('draw shapes: each shape takes its own clicks', () => {
   for (const shape of DRAW_SHAPES) {

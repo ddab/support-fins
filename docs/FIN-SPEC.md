@@ -437,6 +437,18 @@ sway braces.
 | Straight walls unticked | Auto's straight walls and wedges dropped first (a curved wall stays), so only the curves, gussets and hoops hold the part | the user's choice; the readout says what's bare |
 | Worker | the topology keeps its vertex ids when Hoops is ticked (`hoop.js edgesFrom` follows the edge by them) | dropped otherwise, as before |
 
+### Draw's Circle — `web/drawcircle.js`
+
+Not printed yet. Two clicks: the centre, then a point on the rim. The ring is laid in plan
+round the centre's x, y at the rim click's height, and stood as **two half-circle curves**
+(`drawnWall` with a third point 90° round each way) meeting at the rim click and the point
+opposite it, so each half comes off on its own, as two snapped curves already did. Each
+half is refused under `DRAW_MIN_RADIUS` (5 mm) like any curve, and the ring stands only if
+both halves do. The centre click is taken along its line of sight to the rim's height
+(`centreAt`, with the camera position at that click): over a hole or a stem the ray meets
+the far wall or the stem's side, off the centre seen on screen. Stored as
+`{ kind: 'circle', a: centre, b: rim }` in the part's frame and saved with the session.
+
 ### Draw's paint bucket — `web/fins/bucket.js`
 
 Not printed yet. With **Fill an overhang** on, a click on a red overhang (one of
@@ -448,6 +460,7 @@ clicks Draw stores. Everything Auto does applies; these are the differences.
 | what it aims at | only the clicked region (the rest of the part is treated as needing nothing); a small bore Auto leaves bare (`coverage.js` HOLE) counts as red | it was clicked |
 | Line | Auto's walls and wedges, each cut into straight pieces no further than **1 mm** (`BUCKET.tol`) from its top line; pieces under **2.5 mm** dropped | Draw stores a line as two clicks |
 | Curve | Auto with Curved walls; a bent wall as arcs through three of its points (≥ `DRAW_MIN_RADIUS`), a bend that sags under 0.5 mm laid straight | Draw stores a curve as three clicks |
+| Circle | not Auto: the region's edge loops, fitted with circles (least squares); the outermost (widest) must be round, within **6 %** of its radius rms (`BUCKET.roundTol`), and a round loop on the same centre (within 1 mm or 10 % of the radius) is a hole the rings stay off. Rings from **2 mm** in from the rim (`ringInset`), **8 mm** apart (`ringPitch`), in to the hole's edge plus 2 mm, or to `DRAW_MIN_RADIUS`; an annulus too narrow for that gets one ring down its middle. Each at the rim's mean height | Draw stores a circle as its centre and a rim point; a non-round edge is refused, not guessed at |
 | Gusset / Hoop | Auto's gussets (or hoops) with no walls (`straightWalls: false`), each kept as its side's normal, side point and reach (`at` on the fin record) | re-stood exactly as a drawn one |
 | kept | each piece only if `drawnWall` stands it from its clicks (a curve that won't, as the straight piece) | the rebuild never lists one as failed |
 | on the page | inline, not in the Worker; one history step for the whole fill | about half a second for walls or gussets under a 290 mm² overhang, about 3 s for hoops there; the readout says it is filling |

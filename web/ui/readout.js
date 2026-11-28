@@ -214,13 +214,15 @@ function updateDrawReadout(built, ms) {
   const tines = ok.reduce((a, w) => a + (w.info?.tines ?? 0), 0);
   const braces = ok.filter((w) => w.kind === 'sway').length;
   const gussets = ok.filter((w) => w.kind === 'gusset').length;
-  const walls = ok.length - braces - gussets;
+  const circles = ok.filter((w) => w.kind === 'circle').length;
+  const walls = ok.length - braces - gussets - circles;
   // a gusset's side tines are built with Tines off too: counted on their own
   const sideTines = ok.reduce((a, w) => a + (w.info?.sideTines ?? 0), 0);
   const ribs = ok.reduce((a, w) => a + (w.kind === 'sway' ? 0 : w.info?.braces ?? 0), 0);
   const crosses = ok.reduce((a, w) => a + (w.kind === 'sway' ? w.info?.cross ?? 0 : 0), 0);
   const parts = [];
   if (walls) parts.push(tn('{n} drawn wall', '{n} drawn walls', walls) + (ribs ? ` · ${tn('{n} wall rib', '{n} wall ribs', ribs)}` : ''));
+  if (circles) parts.push(tn('{n} circle', '{n} circles', circles));
   if (braces) parts.push(tn('{n} sway brace', '{n} sway braces', braces)
     + (crosses ? ` · ${tn('{n} brace rib', '{n} brace ribs', crosses)}` : ''));
   if (gussets) parts.push(tn('{n} gusset', '{n} gussets', gussets)
@@ -239,6 +241,9 @@ function updateDrawReadout(built, ms) {
       : drawShapeNow() === 'hoop'
       ? t('Click a side of the part under an overhang, then the overhang itself, '
         + 'to stand a hoop round its edge')
+      : drawShapeNow() === 'circle'
+      ? t('Click the centre of a ring, then a point on the overhang for its rim, '
+        + 'to lay a round breakaway wall under it')
       : drawShapeNow() === 'curve'
       ? t('Click the two ends of a curve on the overhang, then a point it runs through, '
         + 'to lay a curved breakaway wall under it')

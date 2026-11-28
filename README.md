@@ -233,6 +233,25 @@ The rules and numbers are in `docs/FIN-SPEC.md` ("Auto can use"), the code is
 `web/fins/gussets.js`, and `tests/autogusset.test.js` pins it on the three test parts.
 **Not printed yet.**
 
+#### Circles: a ring wall under a round overhang
+
+For the underside of a round cap, a flange round a post or a disc on a stem, pick
+**Circle** in **Draw**:
+
+1. Click the centre of the ring. Over a hole or a stem, click where the centre looks to
+   be: the ring is centred on that spot at the rim's height, not on whatever the click
+   happens to hit behind it.
+2. Move out to the rim. A preview ring follows the pointer.
+3. Click a point on the red faces for the rim, and the ring goes in.
+
+The ring stands as two half circles, end to end, so each half breaks away by itself (a
+single closed loop would have nothing to grab). Each half is an ordinary curved wall: it
+follows the overhang, gets tines, and is refused tighter than 5 mm of radius. A ring too
+small says so and keeps the centre, so the next click can try a wider rim. Backspace takes
+back the centre; Esc or a right click cancels. Select a ring to remove it in one go. It is
+saved with the session and follows the part when it turns. The code is `web/drawcircle.js`,
+tested in `tests/drawcircle.test.js`. **Not printed yet.**
+
 #### Fill an overhang (paint bucket)
 
 Placing supports one click at a time is slow along a long lip. The paint bucket fills
@@ -240,7 +259,7 @@ a whole overhang at once:
 
 ![Filling a long curved lip with gussets in one click](docs/images/paint-bucket.gif)
 
-1. In **Draw**, pick the shape you want: **Line**, **Curve**, **Gusset** or **Hoop**.
+1. In **Draw**, pick the shape you want: **Line**, **Curve**, **Circle**, **Gusset** or **Hoop**.
 2. Turn on **Fill an overhang** (the bucket button under the shapes).
 3. Hover a red overhang: all of it lights up blue, so you can see what one click covers.
 4. Click it. Every support of that shape that fits goes in, placed the way Auto would
@@ -249,7 +268,9 @@ a whole overhang at once:
 What you get:
 
 - **Line** lays straight walls, **Curve** lays walls that bend where the overhang does,
-  **Gusset** and **Hoop** stand off the upright sides under it.
+  **Gusset** and **Hoop** stand off the upright sides under it. **Circle** lays rings
+  8 mm apart round a round overhang, clear of a round hole or post in the middle of it,
+  and refuses an overhang whose edge isn't round.
 - Each support is an ordinary drawn one: click it to select it, then **Delete** or
   **Remove selected**. One **Undo** takes back the whole fill.
 - A small bore that Auto leaves bare on purpose is filled too, because you clicked it.

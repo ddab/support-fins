@@ -7,6 +7,7 @@ import { t, tn } from './i18n.js';
  */
 import * as THREE from 'three';
 import { drawnWall } from '../draw.js';
+import { drawnCircle, circleHalves, centreAt } from '../drawcircle.js';
 import { GUSSET, gussetAt, gussetDir, sideNormal } from '../gusset.js';
 import { hoopAt } from '../hoop.js';
 import { bucketFill } from '../fins/bucket.js';
@@ -42,10 +43,12 @@ export let drawnTris = [];
 export let drawStart = null;       // Vector3 (local) -- first click of a wall in progress
 let drawFace = null;              // a gusset in progress: the side face its first click hit
 let drawEnd = null;                // Vector3 (local) -- a curve's second click (its other end)
+let drawEye = null;                // Vector3 (world) -- the camera at a circle's centre click
 // Line or Curve (local issue 063): a curve is three clicks -- its ends, then a point it
 // runs through -- built round the circular arc through all three (drawarc.js).
 // Gusset (gusset.js) is two clicks too: a side of the part, then the overhang it holds;
 // Hoop (hoop.js) the same two, the gusset then following the overhang's edge round.
+// Circle (drawcircle.js) is two clicks: its centre, then a point on its rim.
 // Remembered per browser (optional).
 const SHAPE_KEY = 'support_fins_draw_shape';
 let drawShape = 'line';
@@ -153,7 +156,7 @@ export function printTriangles(topology, rot, { x: dx, y: dy, z: dz }) {
 
 /** Drop any wall-in-progress and hide every transient draw visual. */
 export function clearPreview() {
-  drawStart = drawEnd = drawFace = null;
+  drawStart = drawEnd = drawFace = drawEye = null;
   ghostQueued = null;   // a frame already queued would rebuild the dropped wall's ghost
   drawDot.visible = drawDot2.visible = drawCursor.visible = drawBand.visible = false;
   dropGhost();
@@ -203,6 +206,13 @@ function arcPoints(a, b, m) {
     .slice(0, BAND_MAX).map((p) => new THREE.Vector3(p[0], p[1], p[2]));
 }
 
+/** World points round the circle about `c` through `e`: its two halves, end to end. */
+function circlePoints(c, e) {
+  const half = (h) => arcPoints(new THREE.Vector3(...h.a), new THREE.Vector3(...h.b), new THREE.Vector3(...h.m));
+  const [h1, h2] = circleHalves([c.x, c.y, c.z], [e.x, e.y, e.z]);
+  return [...half(h1).slice(0, BAND_MAX >> 1), ...half(h2).slice(0, BAND_MAX >> 1)];
+}
+
 // A curve the ghost can't build says why in the readout, as soon as it can't
 // (a placed wall's refusal already does): changed only when the reason does.
 let ghostMsg = '';
@@ -212,6 +222,7 @@ function showGhostMsg(msg, what = 'curve') {
   ghostMsg = msg;
   drawMsg = !msg ? ''
     : what === 'gusset' ? t('can’t place this gusset: {reason}', { reason: t(msg) })
+    : what === 'circle' ? t('can’t place this circle: {reason}', { reason: t(msg) })
     : t('can’t place this curve: {reason}', { reason: t(msg) });
   updateReadout(lastBuilt);
 }
@@ -350,8 +361,11 @@ export function sweepDrawn({ topology, res, rot, tris, walls, toWorld, auto: bui
     }
     toWorld(w.a, wa);
     toWorld(w.b, wb);
-    const r = drawnWall([wa.x, wa.y, wa.z], [wb.x, wb.y, wb.z], tris, 0,
-                        w.m ? { ...drawOpts, through: toArr(toWorld(w.m, wm)) } : drawOpts);
+    // a circle: its centre (a) and rim click (b), laid round again in plan as two halves
+    const r = w.kind === 'circle'
+      ? drawnCircle(toArr(wa), toArr(wb), tris, 0, drawOpts)
+      : drawnWall([wa.x, wa.y, wa.z], [wb.x, wb.y, wb.z], tris, 0,
+                  w.m ? { ...drawOpts, through: toArr(toWorld(w.m, wm)) } : drawOpts);
     w.ok = r.ok;
     w.info = r;
     if (r.ok) for (const t of r.tris) out.push(t);
@@ -409,6 +423,8 @@ export function selectedNote() {
       ? t('hoop {mm}mm round the edge', { mm: Math.round(i.length ?? 0) })
     : selectedWall.kind === 'gusset'
       ? t('gusset {mm}mm out from the side', { mm: Math.round(i.reach ?? 0) })
+    : selectedWall.kind === 'circle'
+      ? t('circle {mm}mm across', { mm: Math.round(2 * (i.radius ?? 0)) })
       : t('wall {mm}mm long', { mm: Math.round(i.length ?? 0) });
   const tines = (i.tines ? `, ${t('{n} tines', { n: i.tines })}` : '')
     + (i.sideTines ? `, ${tn('{n} side tine', '{n} side tines', i.sideTines)}` : '');
@@ -443,12 +459,13 @@ function updatePreview(hitPoint) {
   drawCursor.visible = true;
   if (!drawStart) { drawBand.visible = false; return; }
   part.updateMatrixWorld();
-  const aWorld = part.localToWorld(drawStart.clone());
+  const ring = drawShape === 'circle' && drawFace === null;
+  const aWorld = ring ? circleCentre(p) : part.localToWorld(drawStart.clone());
   const bWorld = drawEnd ? part.localToWorld(drawEnd.clone()) : null;
   drawDot.position.copy(aWorld);
   drawDot.visible = true;
   if (bWorld) { drawDot2.position.copy(bWorld); drawDot2.visible = true; }
-  setBand(bWorld ? arcPoints(aWorld, bWorld, p) : [aWorld, p]);
+  setBand(ring ? circlePoints(aWorld, p) : bWorld ? arcPoints(aWorld, bWorld, p) : [aWorld, p]);
   drawBand.visible = true;
 
   // Build the ghost wall at most once per frame: one wall over the whole part is
@@ -471,6 +488,13 @@ function updatePreview(hitPoint) {
                            supports: supportsOnScreen() });
       if (r.ok) { ghostMesh = meshFrom(r.tris, ghostMaterial); ghostMesh?.layers.disable(MODEL); }
       showGhostMsg(r.ok ? '' : gussetWhy(r), 'gusset');
+      return;
+    }
+    if (ring) {
+      // a circle in progress: the ring the rim click stands, and one too small says so
+      const r = drawnCircle([ga.x, ga.y, ga.z], [gb.x, gb.y, gb.z], tris, 0, { braceTall: el('tall-ribs').checked });
+      if (r.ok) { ghostMesh = meshFrom(r.tris, ghostMaterial); ghostMesh?.layers.disable(MODEL); }
+      showGhostMsg(!r.ok && /too tight/.test(r.reason) ? r.reason : '', 'circle');
       return;
     }
     const r = drawnWall([ga.x, ga.y, ga.z], [gb.x, gb.y, gb.z], tris, 0,
@@ -506,6 +530,38 @@ function placeWall(bWorld, mWorld = null) {
   histPush();
   drawnWalls.push({ a: drawStart.clone(), b: part.worldToLocal(bWorld.clone()),
                     ...(mWorld ? { m: part.worldToLocal(mWorld.clone()) } : {}) });
+  clearPreview();
+  rebuildDrawn();
+  updateReadout(lastBuilt);
+  updateFit();
+}
+
+/** The circle's centre (world) for a rim at world `e`: the centre click, slid along the
+ *  sight line it was clicked on to the rim's height (drawcircle.js centreAt). */
+function circleCentre(e) {
+  const c = part.localToWorld(drawStart.clone());
+  if (!drawEye) return c;
+  const p = centreAt([drawEye.x, drawEye.y, drawEye.z], [c.x, c.y, c.z], e.z);
+  return new THREE.Vector3(p[0], p[1], p[2]);
+}
+
+/** Commit the circle round `drawStart` (its centre) through the rim click `eWorld`, if it can build. */
+function placeCircle(eWorld) {
+  part.updateMatrixWorld();
+  const cWorld = circleCentre(eWorld);
+  const r = drawnCircle([cWorld.x, cWorld.y, cWorld.z], [eWorld.x, eWorld.y, eWorld.z], partPrintTriangles(), 0,
+                        { topo: topology, rot: rotM3.elements, offset: lastResult.offset });
+  if (!r.ok) {
+    // too small keeps the centre: the next click tries a wider rim
+    if (/too tight/.test(r.reason)) { showGhostMsg(r.reason, 'circle'); return; }
+    clearPreview();
+    drawMsg = t('couldn’t place that circle: {reason}', { reason: t(r.reason) });
+    updateReadout(lastBuilt);
+    return;
+  }
+  drawMsg = '';
+  histPush();
+  drawnWalls.push({ kind: 'circle', a: part.worldToLocal(cWorld), b: part.worldToLocal(eWorld.clone()) });
   clearPreview();
   rebuildDrawn();
   updateReadout(lastBuilt);
@@ -767,7 +823,9 @@ function fillAt(face) {
     part.updateMatrixWorld();
     const local = (p) => part.worldToLocal(new THREE.Vector3(p[0], p[1], p[2]));
     for (const w of r.walls) {
-      drawnWalls.push(w.kind
+      drawnWalls.push(w.kind === 'circle'
+        ? { kind: 'circle', a: local(w.a), b: local(w.b) }
+        : w.kind
         ? { kind: w.kind, ...(w.hoop ? { hoop: true } : {}), n: w.n, a: local(w.a), b: local(w.b) }
         : { a: local(w.a), b: local(w.b), ...(w.m ? { m: local(w.m) } : {}) });
     }
@@ -800,6 +858,8 @@ export function syncDrawControls() {
     ? t('Click a side of the part under an overhang, then the overhang. The hoop follows the overhang’s edge out and round back to the side, leaving the middle open, its underside climbing at {angle}° from both ends. Backspace takes back the side; Esc or right-click cancels.', { angle: GUSSET.angle })
     : drawShape === 'gusset'
     ? t('Click a side of the part under an overhang, then the point on the overhang the gusset should reach out to. It runs square off the side, its underside climbing at {angle}° so nothing under it touches the plate. Backspace takes back the side; Esc or right-click cancels.', { angle: GUSSET.angle })
+    : drawShape === 'circle'
+    ? t('Click the centre of a ring wall, then a point on the red faces for its rim. The ring stands as two half circles, so each half breaks away by itself. Backspace takes back the centre; Esc or right-click cancels.')
     : drawShape === 'curve'
     ? t('Click the two ends of a curved wall on the red faces, then a point it runs through — out past the ends for a bigger arc. Ends snap to another wall’s end, so two curves close a ring. Backspace takes back a point; Esc or right-click cancels.')
     : t('Click two points across an overhang — straight onto the red faces — to lay a breakaway wall along that line. Hover an upright side to preview a sway brace: its top follows the cursor, and near the top of the side it runs full height. Click to stand it. Esc or right-click cancels.');
@@ -969,6 +1029,7 @@ export function drawClick(e) {
   if (step === 'start') {
     dropGhost();   // a brace still fading in its grace is not what this click starts
     drawStart = part.worldToLocal(snapEnd(hit.point));
+    drawEye = drawShape === 'circle' ? camera.position.clone() : null;
     drawMsg = '';
     updatePreview(hit.point);
     updateReadout(lastBuilt);
@@ -978,6 +1039,8 @@ export function drawClick(e) {
     updatePreview(hit.point);
   } else if (drawEnd) {
     placeWall(part.localToWorld(drawEnd.clone()), hit.point.clone());
+  } else if (drawShape === 'circle') {
+    placeCircle(hit.point.clone());
   } else {
     placeWall(hit.point.clone());
   }
