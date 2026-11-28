@@ -77,7 +77,8 @@ Deno.test('draw shapes: the page drops what was half drawn when the shape change
   // session() above stands in for ui/walls.js, which needs a page: pin the two lines
   // of it the walk relies on
   const src = await Deno.readTextFile(new URL('../web/ui/walls.js', import.meta.url));
-  assert(/drawStart = drawEnd = drawFace = null;/.test(src), 'clearPreview no longer drops all three of a wall’s clicks');
+  // (drawEye: the camera at a circle's centre click, which its centre is taken along)
+  assert(/drawStart = drawEnd = drawFace = drawEye = null;/.test(src), 'clearPreview no longer drops every click of a wall in progress');
   const handler = src.slice(src.indexOf("for (const b of el('draw-shape')"), src.indexOf("el('draw-back').addEventListener"));
   assert(/drawShape = shapeOr\(b\.dataset\.shape\);[\s\S]*clearPreview\(\);/.test(handler), 'picking a shape no longer clears the wall in progress');
   assert(/clickStep\(drawShape, \{ start: drawStart, end: drawEnd, side: drawFace \}\)/.test(src), 'drawClick no longer asks clickStep');
