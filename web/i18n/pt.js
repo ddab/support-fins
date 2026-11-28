@@ -640,4 +640,6 @@ export default {
   "that overhang isn’t round — Circle fills a round overhang, or a ring round a hole": "essa saliência não é redonda — Círculo preenche uma saliência redonda, ou um anel em volta de um furo",
   "no ring fits under that overhang": "nenhum anel cabe sob essa saliência",
   "{n} circles": {"one": "{n} círculo", "other": "{n} círculos"},
+  "Gusset density": "Densidade de escoras",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Quantas escoras e anéis o Auto coloca. Arraste para a DIREITA para os pôr mais próximos e procurar por mais tempo numa peça grande; para a ESQUERDA para menos. As paredes são definidas por Cobertura de face larga, abaixo.",
 };

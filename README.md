@@ -224,6 +224,18 @@ ticked, Auto decides between a wall and a gusset like this:
    ticked.
 4. **A hoop is used** where the overhang has a hole in it, or where a gusset won't fit.
 
+**Gusset density** (under the boxes, shown while Gussets or Hoops is ticked) sets how
+many go in:
+
+![The Gusset density slider, dragged to dense](docs/images/gusset-density.png)
+
+Drag it right to put them closer together and have Auto keep looking longer on
+a big part; left for fewer. On a part with large overhangs it can more than double the
+gussets: one test part went from 38 at sparse to 81 in the middle (the default) and 157 at
+dense. It can't help red that no upright side is near, since a gusset reaches at most 40 mm;
+leave **Straight walls** on for the middle of a big flat face. Walls are set by **Wide-face
+coverage** as before, and the paint bucket's Gusset and Hoop fills follow the slider too.
+
 Every gusset and hoop goes through the same checks as one you draw, so none can run
 into the part or touch another support. Untick **Straight walls** to leave everything
 to the curved walls, gussets and hoops. The readout counts gussets apart from walls,

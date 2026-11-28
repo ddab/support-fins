@@ -663,4 +663,6 @@ export default {
   "that overhang isn’t round — Circle fills a round overhang, or a ring round a hole": "那个悬垂不是圆的 —— 圆只能填充圆形悬垂，或孔周围的一圈",
   "no ring fits under that overhang": "那个悬垂下放不下圆环",
   "{n} circles": {"other": "{n} 个圆"},
+  "Gusset density": "角撑密度",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "自动放置多少角撑和环撑。向右拖动让它们更密，并在大零件上找得更久；向左则更少。墙由下方的“大面覆盖率”设置。",
 };

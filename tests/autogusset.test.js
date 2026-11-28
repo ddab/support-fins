@@ -7,6 +7,7 @@
 // the inside of a tube, eyelets on them, 82 mm walls under the top lip).
 
 import { loadModel, analyze, fins, assert } from './_util.js';
+import { gussetDensity } from '../web/fins/gussets.js';
 
 const UP = [1, 0, 0, 0, 0, 1, 0, -1, 0];
 const parts = new Map();
@@ -84,4 +85,26 @@ Deno.test('auto gussets: the eyelet tube — tall walls under the top lip go, th
   assert(g.bare.area < plain.bare.area / 10, `bare ${g.bare.area.toFixed(1)} mm², was ${plain.bare.area.toFixed(1)}`);
   const why = rangesTile(g);
   assert(!why, why);
+});
+
+Deno.test('auto gussets: Gusset density sets how near a gusset holds and how long Auto looks', () => {
+  const at = (d) => gussetDensity(d);
+  assert(at(0).tries === 60 && at(0).reach === 8, `sparse: ${JSON.stringify(at(0))}`);
+  assert(at(0.5).tries === 200 && at(0.5).reach === 6, `middle: ${JSON.stringify(at(0.5))}`);
+  assert(at(1).tries === 600 && at(1).reach === 2.5, `dense: ${JSON.stringify(at(1))}`);
+  // unset is the middle; out of range is held to the ends
+  assert(JSON.stringify(at(undefined)) === JSON.stringify(at(0.5)) && JSON.stringify(at(2)) === JSON.stringify(at(1)), 'unset or out of range');
+  assert(at(0.25).tries === 130 && at(0.25).reach === 7, `a quarter: ${JSON.stringify(at(0.25))}`);
+});
+
+Deno.test('auto gussets: dragged to dense, the eyelet tube gets more gussets, and sparse fewer', () => {
+  const sparse = build('eyelet_rim', { autoGussets: true, gussetDensity: 0 });
+  const mid = build('eyelet_rim', { autoGussets: true });
+  const dense = build('eyelet_rim', { autoGussets: true, gussetDensity: 1 });
+  const [s, m, d] = [sparse, mid, dense].map((b) => count(b, 'gusset'));
+  assert(s < m && m < d, `gussets sparse ${s}, middle ${m}, dense ${d}`);
+  for (const b of [sparse, dense]) {
+    const why = rangesTile(b);
+    assert(!why, why);
+  }
 });

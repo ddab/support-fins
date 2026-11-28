@@ -550,4 +550,6 @@ export default {
   "that overhang isn’t round — Circle fills a round overhang, or a ring round a hole": "die overhang is niet rond — Cirkel vult een ronde overhang, of een ring rond een gat",
   "no ring fits under that overhang": "er past geen ring onder die overhang",
   "{n} circles": {"one": "{n} cirkel", "other": "{n} cirkels"},
+  "Gusset density": "Dichtheid schoren",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Hoeveel schoren en ringen Auto plaatst. Sleep naar RECHTS om ze dichter op elkaar te zetten en op een groot onderdeel langer te zoeken; naar LINKS voor minder. Wanden stel je in met Dekking brede vlakken hieronder.",
 };

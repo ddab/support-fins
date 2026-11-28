@@ -20,6 +20,8 @@ const KEYS = {
     'hoop too long — {len}mm round the edge, at most {max}mm',
   ],
   'web/index.html': [
+    'Gusset density',
+    'How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.',
     'Hoop',
     'A gusset that follows an overhang’s edge round and back to the side, leaving the middle open: click the side, then the overhang',
     'Gusset',

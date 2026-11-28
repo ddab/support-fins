@@ -647,4 +647,6 @@ export default {
   "that overhang isn’t round — Circle fills a round overhang, or a ring round a hole": "dieser Überhang ist nicht rund — Kreis füllt einen runden Überhang oder einen Ring um ein Loch",
   "no ring fits under that overhang": "unter diesen Überhang passt kein Ring",
   "{n} circles": {"one": "{n} Kreis", "other": "{n} Kreise"},
+  "Gusset density": "Seitenstützen-Dichte",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Wie viele Seitenstützen und Ringe Auto setzt. Nach RECHTS ziehen, um sie dichter zu setzen und bei einem großen Teil länger zu suchen; nach LINKS für weniger. Wände stellt Flächenabdeckung weiter unten ein.",
 };

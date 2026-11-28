@@ -554,4 +554,6 @@ export default {
   "that overhang isn’t round — Circle fills a round overhang, or a ring round a hole": "هذا البروز ليس دائريًا — تملأ الدائرة بروزًا دائريًا، أو حلقة حول ثقب",
   "no ring fits under that overhang": "لا تتسع أي حلقة تحت هذا البروز",
   "{n} circles": {"one": "{n} دائرة", "other": "{n} دوائر"},
+  "Gusset density": "كثافة الدعامات الركنية",
+  "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "عدد الدعامات الركنية والأطواق التي يضعها الوضع التلقائي. اسحب إلى اليمين لتقريبها من بعضها ومواصلة البحث أطول في قطعة كبيرة؛ وإلى اليسار لعدد أقل. الجدران يضبطها شريط تغطية الأوجه العريضة أدناه.",
 };

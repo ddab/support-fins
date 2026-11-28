@@ -152,6 +152,11 @@
       "date": "2026-11-06",
       "check": "easy",
       "text": "Draw has Circle: click a centre, then a rim, for a ring wall under a round overhang, stood as two halves that each break away; the paint bucket's Circle rings a round overhang, clear of a hole in it."
+    },
+    {
+      "date": "2026-11-13",
+      "check": "held",
+      "text": "A Gusset density slider under Auto can use sets how many gussets and hoops Auto places, and Auto now keeps looking longer, so a part with big overhangs gets far more of them by default."
     }
   ]
 }
