@@ -157,6 +157,11 @@
       "date": "2026-11-13",
       "check": "held",
       "text": "A Gusset density slider under Auto can use sets how many gussets and hoops Auto places, and Auto now keeps looking longer, so a part with big overhangs gets far more of them by default."
+    },
+    {
+      "date": "2026-11-29",
+      "check": "held",
+      "text": "Auto can use is now a list you drag into order: kinds higher up claim the overhangs first. Edge walls above Straight walls hold every free edge first; Gussets above the walls go first and walls fill the rest."
     }
   ]
 }

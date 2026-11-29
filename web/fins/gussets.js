@@ -20,6 +20,13 @@
  *      run under the hole), or where a gusset can't be stood;
  *   4. whatever none of those could hold stays bare, and the readout says so.
  *
+ * ORDER (the "Auto can use" list): with gussets or hoops above every ticked wall
+ * (`opts.gussetsFirst`), fins.js asks gussetTops where they'd go on a bare part, builds
+ * the walls clear of that (prop.js `opts.claimed`), then calls this with no swaps
+ * (rule 1 is the walls-first order's), so the gussets take the red the walls left them
+ * and keep clear of the walls actually built. Hoops above gussets (`opts.hoopsFirst`):
+ * a hoop is tried first everywhere, not only round a hole.
+ *
  * How many go in is the Gusset density slider (`opts.gussetDensity`, 0 sparse .. 1
  * dense, gussetDensity below): how near a gusset a red point must be to count as held,
  * and how many red points are tried before Auto stops looking.
@@ -67,16 +74,20 @@ export function gussetDensity(d) {
  * `built` (Auto's) with its gussets and hoops added, and the walls they replace
  * removed. `opts.autoGussets` / `opts.autoHoops` say which may be used;
  * `opts.straightWalls === false` drops Auto's straight walls first (the curved ones
- * stay), so the gussets and hoops are all that holds what they held.
+ * stay, and with Perimeter first -- Edge walls above Straight walls -- the edge walls
+ * too), so the gussets and hoops are all that holds what they held.
  */
 export function autoGussets(topo, result, rot, opts, built) {
   const gussets = opts.autoGussets === true, hoops = opts.autoHoops === true;
-  if (opts.straightWalls === false) built = dropFins(built, new Set(built.fins.filter((f) => straight(f, built))));
+  if (opts.straightWalls === false) {
+    const edges = opts.perimeterFirst === true && opts.rimWalls !== false;
+    built = dropFins(built, new Set(built.fins.filter((f) => straight(f, built) && !(edges && rimWall(f, built)))));
+  }
   if (!gussets && !hoops) return built;
   const tris = seatedPartTris(topo, rot, result.offset);
   const density = gussetDensity(opts.gussetDensity);
   const R = density.reach;
-  const ctx = { topo, rot, offset: result.offset, tris, gussets, hoops,
+  const ctx = { topo, rot, offset: result.offset, tris, gussets, hoops, hoopsFirst: hoops && opts.hoopsFirst === true,
                 fin: { topo, rot, offset: result.offset, tines: opts.tines !== false,
                        tineDensity: opts.tineDensity, layerHeight: opts.layerHeight } };
   const cls = classify(topo, result, rot);
@@ -92,7 +103,7 @@ export function autoGussets(topo, result, rot, opts, built) {
   // 1. Tall walls, tallest first: the red each holds that nothing staying holds -- the
   // other tall walls may go too (a row of them under one lip each hold it all) --
   // tried with gussets. (By id: dropFins hands back copies.)
-  if (opts.straightWalls !== false) {
+  if (opts.straightWalls !== false && opts.gussetsFirst !== true) {
     const pending = new Set(built.fins.filter((f) => f.kind === 'prop' && (f.height ?? 0) >= AUTO_GUSSET.minWall)
       .sort((a, b) => b.height - a.height).slice(0, AUTO_GUSSET.swaps).map((f) => f.id));
     for (const id of [...pending]) {
@@ -171,7 +182,7 @@ function finFor(ctx, p, others) {
     // a hole in the overhang here: a gusset straight out would run under it
     const holed = ctx.hoops && (edgesFrom(ctx.topo, ctx.rot, tris, p, z) ?? []).some((e) => e.closed);
     const hoop = () => (ctx.hoops ? hoopAt(s.w, p, s.face, tris, opts) : null);
-    let r = holed ? hoop() : null, o = p;
+    let r = holed || ctx.hoopsFirst ? hoop() : null, o = p;
     if (!r?.ok && ctx.gussets) {
       const reach = reachOut(tris, s.w, s.dir, z);
       for (const u of [reach, reach * 0.7]) {
@@ -181,7 +192,7 @@ function finFor(ctx, p, others) {
         if (r.ok) break;
       }
     }
-    if (!r?.ok && !holed) { o = p; r = hoop(); }
+    if (!r?.ok && !holed && !ctx.hoopsFirst) { o = p; r = hoop(); }
     if (r?.ok) {
       // `at`: the two clicks and the side that stand it by hand (the Draw bucket's)
       return { r, fin: { kind: 'gusset', ...(r.hoop ? { hoop: true } : {}), auto: true,
@@ -298,6 +309,19 @@ function gridOf(built, result, without, placed) {
   g.add(result.excludedSupportVolumes ?? []);
   for (const p of placed) g.add(p.r.tris);
   return g;
+}
+
+/** The tops of the gussets and hoops `opts` would stand on the part with no walls under
+ *  it (gussets first in the "Auto can use" order): the points the walls keep clear of. */
+export function gussetTops(topo, result, rot, opts) {
+  const bare = { triangles: [], fins: [], props: [] };
+  const got = autoGussets(topo, result, rot, { ...opts, straightWalls: undefined, gussetsFirst: true }, bare);
+  return (got.fins ?? []).flatMap((f) => f.line ?? []);
+}
+
+/** Is fin `f` one of the rim walls (prop/rim.js) -- Perimeter first's edge walls? */
+function rimWall(f, built) {
+  return !!built.props?.find((p) => p.line === f.line)?.rimWall;
 }
 
 /** Is fin `f` one of Auto's straight walls (a prop or wedge that doesn't bend)? */

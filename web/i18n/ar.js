@@ -556,4 +556,10 @@ export default {
   "{n} circles": {"one": "{n} دائرة", "other": "{n} دوائر"},
   "Gusset density": "كثافة الدعامات الركنية",
   "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "عدد الدعامات الركنية والأطواق التي يضعها الوضع التلقائي. اسحب إلى اليمين لتقريبها من بعضها ومواصلة البحث أطول في قطعة كبيرة؛ وإلى اليسار لعدد أقل. الجدران يضبطها شريط تغطية الأوجه العريضة أدناه.",
+  "Edge walls": "جدران الحواف",
+  "along the free edges": "على طول الحواف الحرة",
+  "Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.": "جدران على طول الحواف الحرة لكل بروز، داخل الحافة مباشرة. فوق الجدران المستقيمة توضع أولًا ولا تملأ الصفوف إلا الوسط الذي لا تصل إليه؛ وتحتها لا يضيف الوضع التلقائي جدارًا إلا حيث يستحق البلاستيك.",
+  "Higher up goes first; drag to reorder.": "الأعلى يأتي أولًا؛ اسحب لإعادة الترتيب.",
+  "Move up": "تحريك لأعلى",
+  "Move down": "تحريك لأسفل",
 };

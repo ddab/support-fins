@@ -552,23 +552,55 @@
          bend them with a curved overhang. Gussets and hoops stand off an upright side of the
          part instead: under red the walls left bare, and in place of a wall
          AUTO_GUSSET.taller x as tall as they are. Off by default. Hidden in Draw. -->
+    <!-- Auto can use (ui/autoorder.js): which kinds of support Auto and Full coverage may
+         place, and in what order -- a ticked kind higher up claims the red first, the
+         ones below fill what it leaves. Drag a row, or its arrows, to reorder; the order
+         is the hidden #auto-order field, so undo and a saved session carry it. Straight
+         walls and Edge walls on by default, in that order: Auto as it always was. Curved
+         walls (#25, prop/curved.js) bend a wall where an overhang curves; Edge walls
+         (prop/rim.js) stand along its free edges; gussets and hoops (fins/gussets.js)
+         stand off an upright side. Hidden in Draw. -->
     <div class="group" id="auto-uses">
       <h5 data-i18n="Auto can use">Auto can use</h5>
-      <label data-tip-pic="straight-walls" data-i18n-title class="check" id="straight-walls-fld" title="Walls that stand on the build plate (or on the part below) under each overhang. Untick to leave the overhangs to the curved walls, gussets and hoops.">
-        <input type="checkbox" id="straight-walls" checked><span data-i18n="Straight walls">Straight walls</span> <span class="mut" data-i18n="from the plate">from the plate</span>
-      </label>
-      <!-- Curved walls (#25, prop/curved.js): a bending downhill wall wins its region
-           when it holds as much as the straight walls, whatever it weighs. Off by
-           default; Auto and Full only (hidden in Draw, ui/settings.js). -->
-      <label data-tip-pic="curved-walls" data-i18n-title class="check" id="curved-walls-fld" title="Let the walls under a curved overhang bend with it down to the plate wherever they can, even at more plastic. Extra walls cover what the curves miss. Auto and Full coverage only.">
-        <input type="checkbox" id="curved-walls"><span data-i18n="Curved walls">Curved walls</span> <span class="mut" data-i18n="follow the curve, more plastic">follow the curve, more plastic</span>
-      </label>
-      <label data-tip-pic="auto-gussets" data-i18n-title class="check" id="auto-gussets-fld" title="Gussets off an upright side of the part: under an overhang no wall reached, and instead of a wall at least 3 times as tall as the gussets that hold the same overhang. Their tines mark the side.">
-        <input type="checkbox" id="auto-gussets"><span data-i18n="Gussets">Gussets</span> <span class="mut" data-i18n="off the side">off the side</span>
-      </label>
-      <label data-tip-pic="auto-hoops" data-i18n-title class="check" id="auto-hoops-fld" title="Hoops round the edge of an overhang with a hole in it, or where a gusset can't stand: tined to the side at both ends, the middle left open.">
-        <input type="checkbox" id="auto-hoops"><span data-i18n="Hoops">Hoops</span> <span class="mut" data-i18n="round a hole">round a hole</span>
-      </label>
+      <p class="mut use-hint" data-i18n="Higher up goes first; drag to reorder.">Higher up goes first; drag to reorder.</p>
+      <ol class="use-order" id="use-order">
+        <li class="use" data-use="straight" draggable="true">
+          <span class="use-grip" aria-hidden="true">⠿</span>
+          <label data-tip-pic="straight-walls" data-i18n-title class="check" id="straight-walls-fld" title="Walls that stand on the build plate (or on the part below) under each overhang. Untick to leave the overhangs to the curved walls, gussets and hoops.">
+            <input type="checkbox" id="straight-walls" checked><span data-i18n="Straight walls">Straight walls</span> <span class="mut" data-i18n="from the plate">from the plate</span>
+          </label>
+          <span class="use-move"><button type="button" class="use-up" data-i18n-title title="Move up"><span aria-hidden="true">▲</span></button><button type="button" class="use-down" data-i18n-title title="Move down"><span aria-hidden="true">▼</span></button></span>
+        </li>
+        <li class="use" data-use="edge" draggable="true">
+          <span class="use-grip" aria-hidden="true">⠿</span>
+          <label data-i18n-title class="check" id="edge-walls-fld" title="Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.">
+            <input type="checkbox" id="edge-walls" checked><span data-i18n="Edge walls">Edge walls</span> <span class="mut" data-i18n="along the free edges">along the free edges</span>
+          </label>
+          <span class="use-move"><button type="button" class="use-up" data-i18n-title title="Move up"><span aria-hidden="true">▲</span></button><button type="button" class="use-down" data-i18n-title title="Move down"><span aria-hidden="true">▼</span></button></span>
+        </li>
+        <li class="use" data-use="curved" draggable="true">
+          <span class="use-grip" aria-hidden="true">⠿</span>
+          <label data-tip-pic="curved-walls" data-i18n-title class="check" id="curved-walls-fld" title="Let the walls under a curved overhang bend with it down to the plate wherever they can, even at more plastic. Extra walls cover what the curves miss. Auto and Full coverage only.">
+            <input type="checkbox" id="curved-walls"><span data-i18n="Curved walls">Curved walls</span> <span class="mut" data-i18n="follow the curve, more plastic">follow the curve, more plastic</span>
+          </label>
+          <span class="use-move"><button type="button" class="use-up" data-i18n-title title="Move up"><span aria-hidden="true">▲</span></button><button type="button" class="use-down" data-i18n-title title="Move down"><span aria-hidden="true">▼</span></button></span>
+        </li>
+        <li class="use" data-use="gussets" draggable="true">
+          <span class="use-grip" aria-hidden="true">⠿</span>
+          <label data-tip-pic="auto-gussets" data-i18n-title class="check" id="auto-gussets-fld" title="Gussets off an upright side of the part: under an overhang no wall reached, and instead of a wall at least 3 times as tall as the gussets that hold the same overhang. Their tines mark the side.">
+            <input type="checkbox" id="auto-gussets"><span data-i18n="Gussets">Gussets</span> <span class="mut" data-i18n="off the side">off the side</span>
+          </label>
+          <span class="use-move"><button type="button" class="use-up" data-i18n-title title="Move up"><span aria-hidden="true">▲</span></button><button type="button" class="use-down" data-i18n-title title="Move down"><span aria-hidden="true">▼</span></button></span>
+        </li>
+        <li class="use" data-use="hoops" draggable="true">
+          <span class="use-grip" aria-hidden="true">⠿</span>
+          <label data-tip-pic="auto-hoops" data-i18n-title class="check" id="auto-hoops-fld" title="Hoops round the edge of an overhang with a hole in it, or where a gusset can't stand: tined to the side at both ends, the middle left open.">
+            <input type="checkbox" id="auto-hoops"><span data-i18n="Hoops">Hoops</span> <span class="mut" data-i18n="round a hole">round a hole</span>
+          </label>
+          <span class="use-move"><button type="button" class="use-up" data-i18n-title title="Move up"><span aria-hidden="true">▲</span></button><button type="button" class="use-down" data-i18n-title title="Move down"><span aria-hidden="true">▼</span></button></span>
+        </li>
+      </ol>
+      <input type="hidden" id="auto-order" value="straight,edge,curved,gussets,hoops">
       <!-- Gusset density (fins/gussets.js gussetDensity): how close together Auto's
            gussets and hoops go, and how long it keeps looking for spots. Shown while
            Gussets or Hoops is ticked; Draw's paint bucket reads it too. -->

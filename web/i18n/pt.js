@@ -642,4 +642,10 @@ export default {
   "{n} circles": {"one": "{n} círculo", "other": "{n} círculos"},
   "Gusset density": "Densidade de escoras",
   "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Quantas escoras e anéis o Auto coloca. Arraste para a DIREITA para os pôr mais próximos e procurar por mais tempo numa peça grande; para a ESQUERDA para menos. As paredes são definidas por Cobertura de face larga, abaixo.",
+  "Edge walls": "Paredes de borda",
+  "along the free edges": "ao longo das bordas livres",
+  "Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.": "Paredes ao longo das bordas livres de cada saliência, logo dentro da borda. Acima de Paredes retas vêm primeiro e as filas só preenchem o meio que não alcançam; abaixo, o Auto só põe uma onde compensa o plástico.",
+  "Higher up goes first; drag to reorder.": "O que está mais acima vem primeiro; arraste para reordenar.",
+  "Move up": "Mover para cima",
+  "Move down": "Mover para baixo",
 };

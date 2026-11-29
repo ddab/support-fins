@@ -18,6 +18,13 @@
  * Only a LEVEL region (RIM.levelDeg, most of its area) gets a rim -- its whole
  * outline, a flange's rounded lip included.
  *
+ * PERIMETER FIRST (opts.perimeterFirst: Edge walls above Straight walls in the "Auto can
+ * use" order, ui/autoorder.js): every region
+ * gets its rim, level or not, and it always stays (buildProps forces the race); the
+ * rows then stand only where the overhang is out of the rim's reach
+ * (RIM.perimeterReach), so a narrow strip is held along its free edges and nothing
+ * runs down its middle.
+ *
  * The rim is cut into pieces (RIM.pieceLen long, RIM.pieceTurn of turn at most,
  * RIM.pieceGap apart) so each can come out: a closed ring between two flanges
  * can't be pulled out, an arc can (Matthew 2026-10-26: split pieces are fine).
@@ -38,20 +45,23 @@ export const RIM = {
   // its edges (the flush end rows, #143/#269); a rim round a tilted face just
   // rings it with walls (tube X25: 8 for 4).
   levelDeg: 10,
+  // mm: with Perimeter first, a row station this near a rim is the rim's to hold
+  // (the held rule's reach, PROP.maxUnsupportedSpan / 2): the rows fill what's beyond
+  perimeterReach: 6,
 };
 
 /**
  * The rim tracks for a region (`faces`, its seated triangles `regionTris`), or []
- * when it has no free edge.
+ * when it has no free edge. `anySlope`: a sloped region gets one too (Perimeter first).
  */
-export function rimTracks(topo, result, rot, faces, regionTris, step = PROP.stationStep) {
+export function rimTracks(topo, result, rot, faces, regionTris, step = PROP.stationStep, anySlope = false) {
   const level = -Math.cos((RIM.levelDeg * Math.PI) / 180), n = topo.nrm;
   let flat = 0, all = 0;
   for (const f of faces) {
     all += topo.area[f];
     if (rot[2] * n[f * 3] + rot[5] * n[f * 3 + 1] + rot[8] * n[f * 3 + 2] <= level) flat += topo.area[f];
   }
-  if (flat < all / 2) return [];
+  if (!anySlope && flat < all / 2) return [];
   const segs = freeEdges(topo, result, rot, new Set(faces));
   const tracks = [];
   const gap = Math.max(1, Math.round(RIM.pieceGap / step));
@@ -72,19 +82,29 @@ export function rimTracks(topo, result, rot, faces, regionTris, step = PROP.stat
  * `rows` with every station within a wall and its side clearance of the rim
  * dropped (a row is then split into its runs): a row stops short of the rim
  * instead of fusing into it, and a flush end row along a straight rim goes.
+ * `keep` (mm): drop stations this near instead -- Perimeter first's reach.
  */
-export function clipToRim(rows, rim) {
-  if (!rim.length) return rows;
-  const keep = PROP.th + PROP.sideClear;
-  const grid = new Map(), key = (i, j) => i * 100003 + j;   // rim stations by `keep` cells
-  for (const q of rim.flat()) {
+export function clipToRim(rows, rim, keep = PROP.th + PROP.sideClear) {
+  return rim.length ? clipNear(rows, rim.flat(), keep) : rows;
+}
+
+/**
+ * `rows` with every station within `keep` (mm, in plan) of one of the points `pts`
+ * -- and, with `dz`, within that of its height -- dropped, each row split into its
+ * runs. clipToRim's, and the walls' when the "Auto can use" order puts gussets first
+ * (prop.js buildPass `opts.claimed`: what an earlier support already holds).
+ */
+export function clipNear(rows, pts, keep, dz = Infinity) {
+  if (!pts.length) return rows;
+  const grid = new Map(), key = (i, j) => i * 100003 + j;   // the points by `keep` cells
+  for (const q of pts) {
     const k = key(Math.floor(q[0] / keep), Math.floor(q[1] / keep));
     (grid.get(k) ?? grid.set(k, []).get(k)).push(q);
   }
   const near = (p) => {
     const i = Math.floor(p[0] / keep), j = Math.floor(p[1] / keep);
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-      for (const q of grid.get(key(i + di, j + dj)) ?? []) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < keep) return true;
+      for (const q of grid.get(key(i + di, j + dj)) ?? []) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < keep && Math.abs(q[2] - p[2]) < dz) return true;
     }
     return false;
   };

@@ -58,6 +58,8 @@ const SITE_EXCLUDED = {
   'curved-walls': 'site first, off by default: the plugins build without it until the print test (web/prop/curved.js)',
   'rounded-feet': 'browser FDM opt-in; plugin defaults keep their feet',
   'gusset-density': 'site first, with the gussets and hoops it sets (web/fins/gussets.js)',
+  'edge-walls': 'site first, on by default as the plugins build (rim walls where they pay, web/prop/rim.js); a dialog control can follow',
+  'auto-order': 'site first: the "Auto can use" order (web/ui/autoorder.js); the plugins build in the default one',
   'straight-walls': 'site first, on by default: the plugins build their walls as before',
   'auto-gussets': 'site first, off by default: the plugins build without gussets until the print test (web/fins/gussets.js)',
   'auto-hoops': 'site first, off by default: the plugins build without hoops until the print test (web/fins/gussets.js)',

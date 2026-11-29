@@ -58,7 +58,7 @@
  */
 import { insidePart } from './inside.js';
 import { PROP } from './prop/config.js';
-import { clipToRim, rimTracks } from './prop/rim.js';
+import { clipNear, clipToRim, RIM, rimTracks } from './prop/rim.js';
 import { JUDGE, judgeRuler } from './prop/judge.js';
 import { bends } from './prop/curved.js';
 import { circularRegions } from './prop/circular.js';
@@ -107,6 +107,10 @@ export function noProps() {
 // a part actually lands a row wider than the cap (buildProps.sagRisk). Matthew
 // asked for this: a small part was floored at 3 fins by the hard cap.
 export const COVER_SPARSE_SPAN = 30.0;
+
+// mm: an earlier support's top claims a wall station only this near its height --
+// a gusset under an upper lip leaves the overhang under it, 10 mm down, to the walls
+const CLAIM_DZ = 3;
 
 /**
  * Wide-face row pitch for a coverage setting. 0.5 is the neutral default and maps
@@ -167,12 +171,24 @@ export function buildProps(topo, result, rot, opts = {}) {
   // where the judge (prop/judge.js) says it holds more -- at JUDGE.price, held area
   // per plastic added: the curved edges rows can't reach, not a sliver for a wall.
   // (Regions an earlier race swapped -- raster, circular -- keep their walls.)
+  // Perimeter first (opts.perimeterFirst: Edge walls above Straight walls in the "Auto
+  // can use" order, ui/autoorder.js): every region's rim stands, at any
+  // slope and whatever it costs -- forced, as Curved walls force their curves -- with
+  // the rows filling only beyond its reach, and Auto's own walls kept beside it where
+  // they hold red it misses (raceRegions's keepers) -- and never where the region
+  // would hold less than Auto's walls held it (`noWorse`).
+  const perimeter = opts.perimeterFirst === true;
+  // (Straight walls unticked: the rows go anyway -- fins/gussets.js drops them -- so
+  // the rim stands even where the rows held more)
+  const noWorse = perimeter && opts.straightWalls !== false;
   const swapped = new Set(circ.props.filter((q) => q.circular).map((q) => q.region));
   const base = opts.rimWalls === false || opts.raster === false ? circ : raceAgainst(topo, result, rot, opts, circ, capFrom,
     (regions) => buildPass(topo, result, rot, { ...opts, onlyRegions: regions, rimRegions: regions }, null),
-    'rim', null, 0, null, false, {
-      tried: new Set(result.regions.map((_, i) => i).filter((i) => !swapped.has(i))),
-      ruler: judgeRuler(topo, result, rot), price: JUDGE.price,
+    'rim', null, 0, perimeter ? (qb) => qb.some((q) => q.rimWall) : null, false, {
+      tried: new Set(result.regions.map((_, i) => i).filter((i) => perimeter || !swapped.has(i))),
+      // (Perimeter first measures held area as the bare count does, heldBy, not the
+      // 062 judge's curl-and-droop score: "no worse" means no more red left bare)
+      ...(perimeter ? {} : { ruler: judgeRuler(topo, result, rot) }), price: perimeter ? null : JUDGE.price, noWorse,
     });
   // Downhill walls (issue #25): walls that run down the overhang and follow it to
   // the plate, raced per region against what the passes above built -- a region
@@ -355,14 +371,23 @@ function buildPass(topo, result, rot, opts, raster) {
       if (opts.rimRegions?.has(patch.region)) {
         let rim = rims.get(patch.region);
         const first = !rim;
-        if (first) rims.set(patch.region, (rim = rimTracks(topo, result, rot, result.regions[patch.region].faces, regionTris, step)));
+        // (Perimeter first: any slope, and the rows only beyond the rim's reach)
+        const perimeter = opts.perimeterFirst === true;
+        if (first) rims.set(patch.region, (rim = rimTracks(topo, result, rot, result.regions[patch.region].faces, regionTris, step, perimeter)));
         if (!rim.length) continue;      // no free outline: the region keeps what it had
-        lines = Object.assign([...clipToRim(lines, rim), ...(first ? rim : [])], { spacing: lines.spacing, turned: lines.turned });
+        const clipped = perimeter ? clipToRim(lines, rim, Math.max(RIM.perimeterReach, PROP.th + PROP.sideClear)) : clipToRim(lines, rim);
+        lines = Object.assign([...clipped, ...(first ? rim : [])], { spacing: lines.spacing, turned: lines.turned });
       }
       // The user chose sub-cap spacing (wantSparse) AND this face actually landed a
       // multi-row gap wider than the cap. Flag it so the UI can warn (never blocks;
       // Matthew's call). Single-row faces (spacing 0) can't sag, so they don't warn.
       if (wantSparse && lines.length && lines.spacing > PROP.maxUnsupportedSpan) tally.sagRisk = true;
+    }
+    // What an earlier support already holds ("Auto can use" order, gussets first:
+    // `opts.claimed`, their tops): a wall stops short of it, as a row does of a rim
+    if (opts.claimed?.length && lines.length) {
+      lines = Object.assign(clipNear(lines, opts.claimed, Math.max(RIM.perimeterReach, PROP.th + PROP.sideClear), CLAIM_DZ),
+                            { spacing: lines.spacing, turned: lines.turned });
     }
     if (!lines.length) { skipped.noLine++; continue; }
 

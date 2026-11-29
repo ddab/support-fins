@@ -22,6 +22,7 @@ import {
 import { finsVisible, finMode, autoLike } from './settings.js';
 import { topology, rotM3, lastResult, updateFit, setSmallHoleHighlight } from './part.js';
 import { scheduleParked } from './parkedbuild.js';
+import { orderOf, orderOpts, USE_BOX } from './autoorder.js';
 
 export let finMesh = null;
 export let padMesh = null;
@@ -110,6 +111,13 @@ function clearSpinner() {
   el('spinner').classList.remove('show');
 }
 
+/** The "Auto can use" list's build options: its order and boxes (ui/autoorder.js). */
+function useOpts() {
+  const on = Object.fromEntries(Object.entries(USE_BOX).map(([use, id]) => [use, el(id).checked]));
+  const o = orderOpts(orderOf(el('auto-order').value), on);
+  return autoLike() ? o : { perimeterFirst: o.perimeterFirst, rimWalls: o.rimWalls };
+}
+
 /** The build request for the settings on the page; `isl`, the Full coverage island
  *  starts of the model built (the live one's by default: ui/parkedbuild.js has its
  *  own). */
@@ -120,12 +128,10 @@ export function finOpts(isl = islands) {
            longWalls: el('long-walls').checked,   // Full coverage only (fins/rows.js)
            separateWalls: el('separate-walls').checked,   // Full coverage only (#309)
            tallRibs: el('tall-ribs').checked,     // face ribs on tall walls (fins/tall.js)
-           // Curved walls (prop/curved.js): Auto and Full only, like sway
-           curvedWalls: autoLike() && el('curved-walls').checked ? true : undefined,
-           // Auto can use (fins/gussets.js): Auto and Full only, like the curves
-           straightWalls: autoLike() && !el('straight-walls').checked ? false : undefined,
-           autoGussets: autoLike() && el('auto-gussets').checked ? true : undefined,
-           autoHoops: autoLike() && el('auto-hoops').checked ? true : undefined,
+           // Auto can use (ui/autoorder.js): which kinds, in what order -- Auto and Full
+           // only, like sway; in Draw the paint bucket's Line and Curve still follow the
+           // edge walls' place (its own shape picks the rest)
+           ...useOpts(),
            // ...and how many (fins/gussets.js gussetDensity); Draw's paint bucket too
            gussetDensity: el('gusset-density').valueAsNumber / 100,
            tines: el('tines').checked,
