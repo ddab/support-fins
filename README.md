@@ -201,7 +201,10 @@ Auto can place gussets and hoops itself. Open **More settings** and find the **A
 use** list. Its rows say which kinds of support Auto (and Full coverage) may place, and in
 what order:
 
-![The Auto can use group: Straight walls, Curved walls, Gussets and Hoops](docs/images/auto-can-use.png)
+![The Auto can use list, reordered: Hoops and Gussets at the top, Straight walls unticked, Curved and Edge walls below](docs/images/auto-can-use.png)
+
+*Here hoops and gussets go first, then curved walls and edge walls hold what they leave,
+with no rows across the middle.*
 
 | Row | Default | What it lets Auto place |
 |---|---|---|
