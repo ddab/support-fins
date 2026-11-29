@@ -161,7 +161,7 @@
     {
       "date": "2026-11-29",
       "check": "held",
-      "text": "Auto can use is now a list you drag into order: kinds higher up claim the overhangs first. Put Edge walls above Straight walls for walls along every free edge first, or Gussets above the walls to have gussets go first and walls fill the rest."
+      "text": "Auto can use is now a list you drag into order: kinds higher up claim the overhangs first. Edge walls above Straight walls hold every free edge first; Gussets above the walls go first and walls fill the rest."
     }
   ]
 }
