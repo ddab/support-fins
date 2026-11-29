@@ -51,7 +51,7 @@ import { buildPerpFins, PERP, propServesPatch, unservedAfterWedges, wedgeVeto } 
 import { judgeDownhill } from './fins/downhill.js';
 import { automaticTargets } from './fins/coverage.js';
 import { bends, CURVED } from './prop/curved.js';
-import { autoGussets } from './fins/gussets.js';
+import { autoGussets, gussetTops } from './fins/gussets.js';
 import { applyNozzle, applyWallLines } from './nozzle.js';
 
 // Moved into web/fins/ (one module per concern); re-exported here so every
@@ -178,13 +178,26 @@ function buildFinsAndBraces(topo, result, rot, opts = {}) {
   applyTunables(opts.tunables);
   // the interface crest's 'flat' test reads the underside off the seated part
   crestPart(crestOn() ? seatedPartTris(topo, rot, result.offset) : null, opts.layerHeight);
-  let built = buildFinsCore(topo, result, rot, opts);
+  // Gussets and hoops above every ticked wall in the "Auto can use" order: where they'd
+  // stand on a bare part is claimed first, and the walls keep clear of it (prop.js
+  // `opts.claimed`; Full's fill too). The gussets themselves are stood below, against
+  // the walls actually built.
+  const first = opts.gussetsFirst === true && (opts.mode === 'auto' || opts.mode === 'full')
+    && (opts.autoGussets === true || opts.autoHoops === true);
+  let built = buildFinsCore(topo, result, rot, first ? { ...opts, claimed: gussetTops(topo, result, rot, opts) } : opts);
   // Gussets and hoops (fins/gussets.js), when ticked: after the walls, Full's fill
   // included, so they take the red the walls left and the walls much taller than they
   // are -- and before the braces, which stand clear of them.
   if ((opts.mode === 'auto' || opts.mode === 'full')
       && (opts.autoGussets === true || opts.autoHoops === true || opts.straightWalls === false)) {
     built = autoGussets(topo, result, rot, opts, built);
+    // ...and, gussets first, walls under the red they and the clipped walls left: the
+    // fill pass (fins/fill.js), clear of every support standing. Rows cut short round
+    // the gussets can leave a stub too short to stand; this is the "then fill in with
+    // walls as needed". Not with Straight walls unticked -- no rows was the user's call.
+    if (first && opts.straightWalls !== false) {
+      built = withFill(topo, result, rot, { ...opts, claimed: undefined }, built);
+    }
   }
   // Sway braces are an optional ADD-ON to whatever the mode placed (sway.js): a
   // tall part still needs its overhangs held, and bracing its sides is a

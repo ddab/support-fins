@@ -654,6 +654,9 @@ function fillOnce(topo, result, rot, opts, built) {
   const oneEach = coverage < FILL.sparseBelow;
   const tops = [];
   for (const w of built.fins ?? []) for (const p of w.line ?? []) tops.push(p);
+  // (what an earlier support holds -- gussets first in the "Auto can use" order --
+  // is held: prop.js buildPass `opts.claimed`)
+  for (const p of opts.claimed ?? []) tops.push(p);
   const near = reachOf(tops, R);
   const nearIsland = reachOf(tops, FILL.islandReach);
   // an island start's point is held only from right under it (FILL.islandReach)

@@ -649,4 +649,10 @@ export default {
   "{n} circles": {"one": "{n} Kreis", "other": "{n} Kreise"},
   "Gusset density": "Seitenstützen-Dichte",
   "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Wie viele Seitenstützen und Ringe Auto setzt. Nach RECHTS ziehen, um sie dichter zu setzen und bei einem großen Teil länger zu suchen; nach LINKS für weniger. Wände stellt Flächenabdeckung weiter unten ein.",
+  "Edge walls": "Kantenwände",
+  "along the free edges": "entlang der freien Kanten",
+  "Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.": "Wände entlang der freien Kanten jedes Überhangs, knapp innerhalb der Kante. Über Gerade Wände kommen sie zuerst, und die Reihen füllen nur die Mitte, die sie nicht erreichen; darunter setzt Auto eine nur, wo sie ihr Material wert ist.",
+  "Higher up goes first; drag to reorder.": "Weiter oben kommt zuerst; zum Umsortieren ziehen.",
+  "Move up": "Nach oben",
+  "Move down": "Nach unten",
 };

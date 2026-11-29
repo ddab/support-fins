@@ -665,4 +665,10 @@ export default {
   "{n} circles": {"other": "{n} 个圆"},
   "Gusset density": "角撑密度",
   "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "自动放置多少角撑和环撑。向右拖动让它们更密，并在大零件上找得更久；向左则更少。墙由下方的“大面覆盖率”设置。",
+  "Edge walls": "边缘墙",
+  "along the free edges": "沿自由边缘",
+  "Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.": "沿每个悬垂自由边缘、略靠内侧的墙。放在“直墙”之上时先放置，成排的墙只填它们够不到的中间；放在其下时，自动模式只在值得用料的地方加一面。",
+  "Higher up goes first; drag to reorder.": "越靠上越先放置；拖动以调整顺序。",
+  "Move up": "上移",
+  "Move down": "下移",
 };

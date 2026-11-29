@@ -216,13 +216,15 @@ export function withRaster(topo, result, rot, opts, normal, capFrom, rasterPass)
  * true when the region's current walls would lose something the swap keeps (a wedge).
  * `alone`: the swap replaces the region's walls and keeps none of them beside it (a layout
  * of the same rows, not a second wall -- the flush end rows).
+ * `noWorse`: a `lenient` region swaps only when its second-pass walls hold at least
+ * as much as the normal ones (Perimeter first: the rim is forced, but never at a loss).
  * `equivalent`: also try fully held regions and prefer the second placement
  * when its held area is equal. Circular candidates use this to choose a local
  * frame even where world-axis rows already hold the circle. Unlike `lenient`,
  * this still enforces the grip rule and retains useful, clear baseline walls.
  */
 export function raceAgainst(topo, result, rot, opts, normal, capFrom, pass, tag, maxGrow = null, rel = RACE_REL,
-                            lenient = null, equivalent = false, { tried: only = null, ruler = heldBy, price = null, hold = null, alone = false } = {}) {
+                            lenient = null, equivalent = false, { tried: only = null, ruler = heldBy, price = null, hold = null, alone = false, noWorse = false } = {}) {
   const faces = overhangFaces(topo, result, rot);
   const want = only ?? rasterWanted(faces, result, normal);
   // Curved walls: a region the walls above already hold may still take a curve
@@ -235,7 +237,7 @@ export function raceAgainst(topo, result, rot, opts, normal, capFrom, pass, tag,
   if (opts.rasterVeto) raster.props = raster.props.filter((q) => !opts.rasterVeto(q, normal.props));
   const capRaster = globalThis.__TINECAP;
   globalThis.__TINECAP = cap;
-  const raced = raceRegions(faces, result, normal, raster, tag, maxGrow, rel, lenient, equivalent ? null : want, equivalent, ruler, price, hold, alone);
+  const raced = raceRegions(faces, result, normal, raster, tag, maxGrow, rel, lenient, equivalent ? null : want, equivalent, ruler, price, hold, alone, noWorse);
   if (!raced[`${tag}Regions`]) return normal;
   if (cap) {
     cap.length = capFrom;
@@ -334,7 +336,7 @@ function keepers(qa, qb, near, force = false, alone = false) {
  * forces curves: a group whose walls don't bend keeps its `a` walls.
  */
 function raceRegions(faces, result, a, b, tag = 'raster', maxGrow = null, rel = RACE_REL, lenient = null,
-                     wanted = null, equivalent = false, ruler = heldBy, price = null, hold = null, alone = false) {
+                     wanted = null, equivalent = false, ruler = heldBy, price = null, hold = null, alone = false, noWorse = false) {
   const A = byRegion(a.props), B = byRegion(b.props);
   const out = [], props = [], served = new Set();
   let tines = 0, volume = 0, swapped = 0, sagRisk = a.sagRisk;
@@ -371,7 +373,7 @@ function raceRegions(faces, result, a, b, tag = 'raster', maxGrow = null, rel = 
       if (lenient?.(qb)) {
         // forced (raceAgainst's `lenient`): the user asked for the curve; the normal
         // walls that hold what it misses, or grip lower, stand beside it (keepers)
-        if (hb > 0) extra = keepers(qa, qb, near, true);
+        if (hb > 0 && (!noWorse || hb >= ha - 1e-6)) extra = keepers(qa, qb, near, true);
       } else if (!b.leaderOf && (!wanted || wanted.has(ri))) {   // a traced group only forces a curve
         // (`price`: held area per mm3 the swap must buy when it adds plastic)
         const tooHeavy = (maxGrow !== null && qa.length && vol(qb) > maxGrow * vol(qa))

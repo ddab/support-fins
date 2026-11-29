@@ -552,4 +552,10 @@ export default {
   "{n} circles": {"one": "{n} cirkel", "other": "{n} cirkels"},
   "Gusset density": "Dichtheid schoren",
   "How many gussets and hoops Auto places. Drag RIGHT to set them closer together and keep looking longer on a big part; LEFT for fewer. Walls are set by Wide-face coverage below.": "Hoeveel schoren en ringen Auto plaatst. Sleep naar RECHTS om ze dichter op elkaar te zetten en op een groot onderdeel langer te zoeken; naar LINKS voor minder. Wanden stel je in met Dekking brede vlakken hieronder.",
+  "Edge walls": "Randwanden",
+  "along the free edges": "langs de vrije randen",
+  "Walls along the free edges of each overhang, just inside the edge. Above Straight walls they go first and the rows only fill the middle they can't reach; below, Auto adds one only where it pays for its plastic.": "Wanden langs de vrije randen van elke overhang, net binnen de rand. Boven Rechte wanden gaan ze eerst en vullen de rijen alleen het midden dat ze niet bereiken; eronder zet Auto er alleen een waar die zijn plastic waard is.",
+  "Higher up goes first; drag to reorder.": "Hoger staat gaat eerst; sleep om te herschikken.",
+  "Move up": "Omhoog",
+  "Move down": "Omlaag",
 };

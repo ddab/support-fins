@@ -17,6 +17,7 @@ import { lastBuilt, refreshFins } from './finbuild.js';
 import { setGizmo } from './pose.js';
 import { paintOverhangs } from './part.js';
 import { syncMore } from './more.js';
+import { droppedAt, moved, orderOf } from './autoorder.js';
 
 export let finsVisible = false;
 export function setFinsVisible(v) { finsVisible = v; }
@@ -55,6 +56,7 @@ export function syncCoverageUI() {
   el('separate-walls-fld').hidden = !(full || (autoLike() && el('curved-walls').checked));
   el('auto-uses').hidden = !autoLike();   // Draw lays its own lines and stands its own gussets
   el('gusset-density-fld').hidden = !(el('auto-gussets').checked || el('auto-hoops').checked);
+  syncUseOrder();   // (a restore writes the order field: the rows follow it)
   syncMore();   // coverage counts as changed only while the build reads it
 }
 // Suggest + Draw mix: when true, the pointer places hand-drawn walls ON TOP of the
@@ -276,8 +278,64 @@ el('tall-ribs-height').addEventListener('change', () => {
 });
 // Curved walls (#25): read by Auto's build in the Worker (finbuild.js finOpts).
 el('curved-walls').addEventListener('change', () => { syncCoverageUI(); refreshFins(); });
-el('straight-walls').addEventListener('change', () => refreshFins());
+for (const id of ['straight-walls', 'edge-walls']) el(id).addEventListener('change', () => refreshFins());
 for (const id of ['auto-gussets', 'auto-hoops']) el(id).addEventListener('change', () => { syncCoverageUI(); refreshFins(); });
+
+// The "Auto can use" order (ui/autoorder.js): the rows are drawn in #auto-order's
+// order, and a drag or an arrow writes it there and fires 'change' -- one undo step,
+// and the build follows, as for any field.
+function useRows() { return [...el('use-order').children]; }
+function syncUseOrder() {
+  const list = el('use-order'), order = orderOf(el('auto-order').value);
+  const rows = new Map(useRows().map((li) => [li.dataset.use, li]));
+  if (useRows().every((li, i) => li.dataset.use === order[i])) return;
+  const focused = list.contains(document.activeElement) ? document.activeElement : null;
+  for (const use of order) list.append(rows.get(use));
+  focused?.focus();   // (moving a row drops the focus from the arrow just pressed)
+}
+function setUseOrder(order) {
+  const f = el('auto-order'), v = order.join(',');
+  if (f.value === v) return;
+  f.value = v;
+  f.dispatchEvent(new Event('change', { bubbles: true }));
+}
+el('auto-order').addEventListener('change', () => { syncUseOrder(); refreshFins(); });
+el('use-order').addEventListener('click', (e) => {
+  const b = e.target.closest('.use-up, .use-down');
+  if (!b) return;
+  setUseOrder(moved(orderOf(el('auto-order').value), b.closest('.use').dataset.use, b.classList.contains('use-up') ? -1 : 1));
+});
+let dragUse = null;
+const clearDrop = () => useRows().forEach((li) => li.classList.remove('drop-before', 'drop-after', 'dragging'));
+/** Where a drag over the list would land: before which row (null: at the end). */
+function dropTarget(e) {
+  const li = e.target.closest?.('.use');
+  if (!li) return { li: null, before: null };
+  const r = li.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+  return { li, above, before: above ? li.dataset.use : (li.nextElementSibling?.dataset.use ?? null) };
+}
+el('use-order').addEventListener('dragstart', (e) => {
+  const li = e.target.closest?.('.use');
+  if (!li) return;
+  dragUse = li.dataset.use;
+  li.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragUse);
+});
+el('use-order').addEventListener('dragover', (e) => {
+  if (!dragUse) return;
+  e.preventDefault();
+  const { li, above } = dropTarget(e);
+  useRows().forEach((r) => r.classList.remove('drop-before', 'drop-after'));
+  if (li && li.dataset.use !== dragUse) li.classList.add(above ? 'drop-before' : 'drop-after');
+});
+el('use-order').addEventListener('drop', (e) => {
+  if (!dragUse) return;
+  e.preventDefault();
+  const { li, before } = dropTarget(e);
+  if (li && li.dataset.use !== dragUse) setUseOrder(droppedAt(orderOf(el('auto-order').value), dragUse, before));
+});
+el('use-order').addEventListener('dragend', () => { dragUse = null; clearDrop(); });
 el('gusset-density').addEventListener('input', () => debouncedRefresh());
 
 // Interface material (GitHub #21): a wall's top band becomes its own solid, exported

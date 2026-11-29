@@ -198,20 +198,48 @@ on its inner lips (`eyelet_rim.stl`), and a tube with a round boss through its w
 #### Gussets and hoops in Auto
 
 Auto can place gussets and hoops itself. Open **More settings** and find the **Auto can
-use** group. Its four boxes say which kinds of support Auto (and Full coverage) may
-place:
+use** list. Its rows say which kinds of support Auto (and Full coverage) may place, and in
+what order:
 
 ![The Auto can use group: Straight walls, Curved walls, Gussets and Hoops](docs/images/auto-can-use.png)
 
-| Box | Default | What it lets Auto place |
+| Row | Default | What it lets Auto place |
 |---|---|---|
-| **Straight walls** | on | the usual walls standing on the plate (or on the part below) |
+| **Straight walls** | on | the usual rows of walls across each overhang, on the plate (or on the part below) |
+| **Edge walls** | on | walls along each overhang's free edges, just inside the edge |
 | **Curved walls** | off | walls that follow a curved overhang; more plastic |
 | **Gussets** | off | gussets off an upright side, under overhang the walls can't reach well |
 | **Hoops** | off | hoops round an overhang with a hole in it |
 
+**The order is the priority.** Drag a row by its grip (or anywhere on it), or use its ▲▼
+arrows. A ticked kind higher up claims the overhang first; the ones below it only fill what
+it leaves. Each change is one Undo step, and the order is saved with the session. The
+default (the order above, Straight and Edge walls ticked) is exactly what Auto always did.
+What the order changes:
+
+- **Edge walls above Straight walls**: every overhang, level or sloped, gets walls along its
+  free edges first, cut into pieces that can still be pulled out. Edges that sit against
+  the part going down get none, since the layer is anchored there. The rows then fill only
+  where the middle is more than 6 mm from those edge walls, so a narrow strip is held along
+  its edges with nothing down its middle. Where edge walls would hold less than the rows,
+  that overhang keeps its rows. Below Straight walls, Auto adds an edge wall only where it
+  pays for its plastic, as it always has.
+- **Straight walls unticked**: no rows. Ticked edge walls stay, so you can have edge walls
+  and gussets with nothing across the middle.
+- **Gussets or Hoops above every ticked wall**: they go first. Auto works out where they'd
+  stand, builds the walls clear of those spots, stands the gussets against the walls it
+  built, then adds walls under whatever is still bare. On the test parts this left far less
+  bare than walls-first: 23.0 → 5.5 mm² on one enclosure, 304 → 15 mm² on a part with
+  large overhangs, for about the same plastic.
+- **Hoops above Gussets**: a hoop is tried first everywhere, not only round a hole.
+- **Curved walls** bend whichever walls stand where an overhang curves, so their place
+  among the walls changes nothing; only whether they're above the gussets.
+
+The paint bucket's Line and Curve fills follow the Edge walls row too.
+
 With Gussets and Hoops unticked, Auto builds exactly what it always did. With them
-ticked, Auto decides between a wall and a gusset like this:
+ticked below the walls (the default order), Auto decides between a wall and a gusset like
+this:
 
 1. **Short walls from the plate stay.** They're sturdy and don't leave tine marks on
    the side.
