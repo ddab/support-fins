@@ -64,6 +64,13 @@ const SITE_EXCLUDED = {
   'auto-gussets': 'site first, off by default: the plugins build without gussets until the print test (web/fins/gussets.js)',
   'auto-hoops': 'site first, off by default: the plugins build without hoops until the print test (web/fins/gussets.js)',
   'section-at': 'site display: where the Section view cuts the part',
+  'split-at': 'site tool: where Split cuts the part in two (web/split.js); the plugins put fins on a part, they don\'t cut it',
+  'split-mm': 'the same, typed in mm',
+  'split-brush': 'site tool: how wide the Split brush is',
+  'split-gap': 'site tool: room for glue at the Split cut',
+  'split-height': 'site tool: the Split skirt\'s height',
+  'split-clear': 'site tool: the Split skirt\'s clearance',
+  'split-thick': 'site tool: the Split skirt\'s thickness',
 };
 
 Deno.test('options.json is well formed', () => {
