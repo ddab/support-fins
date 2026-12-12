@@ -30,7 +30,7 @@ let wasmBinary = null;
  */
 export function setManifoldWasm(bytes) { wasmBinary = bytes; wasm = null; }
 
-async function manifold() {
+export async function manifold() {
   // a literal path, so a bundler pulls the loader in
   wasm ??= import('./vendor/manifold-3d-3.5.4/manifold.js').then(async (m) => {
     const w = await m.default(wasmBinary ? { wasmBinary } : {});
@@ -155,7 +155,7 @@ function shellsOf(w, positions) {
 }
 
 /** The part as a closed solid, or null when it is not one. */
-const partSolid = (w, positions, faceID, id) => tryManifold(w, meshOf(w, positions, faceID, id));
+export const partSolid = (w, positions, faceID, id) => tryManifold(w, meshOf(w, positions, faceID, id));
 
 /** A negative part as a closed solid, outward, even shell by shell; or null. */
 const negativeSolid = (w, positions) => tryManifold(w, meshOf(w, positions, null, null, true)) ?? shellsOf(w, positions);

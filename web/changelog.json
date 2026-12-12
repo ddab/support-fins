@@ -172,6 +172,11 @@
       "date": "2026-12-12",
       "check": "easy",
       "text": "Draw a Gusset or Hoop from the overhang: click the spot to hold first, then the side it comes off. The gusset lines itself up to end right at that spot. Clicking the side first still works."
+    },
+    {
+      "date": "2026-12-12",
+      "check": "easy",
+      "text": "Split, in the top bar, cuts a part in two to glue back together: click where, and one half gets a thin skirt, outside or inside, that lines the other up while the glue sets. Brush it on or off where you like."
     }
   ]
 }

@@ -17,13 +17,13 @@ import { camera, controls, renderer } from './scene.js';
 import { download } from '../stl.js';
 import { zipStore } from '../zip.js';
 import { checkOverlap } from './arrange.js';
-import { part, partName } from './part.js';
+import { part, partName, setPart } from './part.js';
 import { buildPending, finMesh, padMesh } from './finbuild.js';
 import { drawnMesh } from './walls.js';
 import { plate3MF, plate3MFLive, plateGeometry, plateReady, whileWaiting } from './export.js';
 import { parkedSettled } from './parkedbuild.js';
 import { sectionPick } from './section.js';
-import { slot, liveXY, park, unpark, disposeSlot, select, takeLive, putBack } from './models.js';
+import { slot, liveXY, park, unpark, disposeSlot, select, takeLive, putBack, addSlot, joinPlate } from './models.js';
 import { drawRow, pitch, plateAt, glide, frameAll } from './plateview.js';
 import { watchTaps } from './tap.js';
 
@@ -130,10 +130,12 @@ export function dropEmptyPlate() {
 
 // ------------------------------------------------------------ delete, with Undo
 
-// { slots, plate, index, own, timer }: the last removal, until it expires; `own`, a
-// deleted plate's settings and history, for an Undo that has to make it again
+// { slots, plate, index, own, halves, timer }: the last removal, until it expires;
+// `own`, a deleted plate's settings and history, for an Undo that has to make it again;
+// `halves`, the slots a split put in the model's place, which its Undo takes off
 let trash = null;
 const UNDO_MS = 10000;
+const UNDO_SPLIT_MS = 60000;     // the halves want looking over first
 
 function expire() {
   if (moved) { clearTimeout(moved.timer); moved = null; el('toast').hidden = true; }
@@ -144,14 +146,14 @@ function expire() {
   el('toast').hidden = true;
 }
 
-function trashed(slots, plate, index, text, own = null) {
+function trashed(slots, plate, index, text, own = null, halves = null) {
   if (!slots.length) return;     // an empty plate: nothing to bring back (the last Undo stays)
   expire();
   for (const m of slots) {
     m.stash.part.mesh.removeFromParent();
     m.stash.fins?.removeFromParent();
   }
-  trash = { slots, plate, index, own, timer: setTimeout(expire, UNDO_MS) };
+  trash = { slots, plate, index, own, halves, timer: setTimeout(expire, halves ? UNDO_SPLIT_MS : UNDO_MS) };
   el('toast-text').textContent = text;
   el('toast').hidden = false;
 }
@@ -168,6 +170,24 @@ function removeModel() {
   const m = takeLive();
   render();
   trashed([m], plate, active, removedText([m]));
+}
+
+/** Split (ui/split.js): the live model goes and its `halves` ({ geometry, name }) stand
+ *  in its place, the first one live; Undo swaps them back. */
+export function splitLive(halves) {
+  if (busy || !part) return;
+  const plate = plates[active], name = partName, alone = plate.models.length === 1;
+  const m = takeLive();
+  if (alone) plate.models[0].xy = m.xy.slice();
+  const made = halves.map((h) => {
+    addSlot(h.geometry);
+    setPart(h.geometry, h.name);
+    joinPlate();
+    return plate.models[plate.live];
+  });
+  select(plate.models.indexOf(made[0]));
+  render();
+  trashed([m], plate, active, t('Split {name} in two', { name }), null, made);
 }
 
 function deletePlate(i) {
@@ -199,7 +219,7 @@ function deletePlate(i) {
  *  it was. */
 function undoDelete() {
   if (!trash || busy) return;
-  const { slots, plate, index, own } = trash;
+  const { slots, plate, index, own, halves } = trash;
   clearTimeout(trash.timer);
   trash = null;
   el('toast').hidden = true;
@@ -210,6 +230,7 @@ function undoDelete() {
     if (i <= active) active++;
   }
   stashActive();
+  if (halves) dropSlots(halves);
   const p = plates[i];
   if (p.models.length === 1 && !p.models[0].stash) {
     p.models = slots;
@@ -220,6 +241,17 @@ function undoDelete() {
   }
   p.live = p.models.indexOf(slots[0]);
   show(i);
+}
+
+/** Take the parked `slots` off whichever plates they are on now, for good. */
+function dropSlots(slots) {
+  for (const p of plates) {
+    const live = p.models[p.live], keep = p.models.filter((m) => !slots.includes(m));
+    if (keep.length === p.models.length) continue;
+    p.models = keep.length ? keep : [slot()];
+    p.live = Math.max(0, p.models.indexOf(live));
+  }
+  slots.forEach(disposeSlot);
 }
 
 // ------------------------------------------------------- move to another plate
@@ -404,7 +436,7 @@ function render() {
   // Nothing imported on any plate yet: the part controls, another plate and the
   // view (body.no-part, style.css) have nothing to act on.
   const empty = !plates.some((p, i) => p.models.some((m, k) => (i === active && k === p.live ? part : m.stash)));
-  for (const id of ['volume', 'vx', 'vy', 'vz', 'thr', 'fins-toggle', 'export']) el(id).disabled = empty;
+  for (const id of ['volume', 'vx', 'vy', 'vz', 'thr', 'split-toggle', 'fins-toggle', 'export']) el(id).disabled = empty;
   add.disabled = empty;
   document.body.classList.toggle('no-part', empty);
   drawRow(plates, active);

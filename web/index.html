@@ -105,6 +105,9 @@
     <output id="thr-val">45°</output>
   </label>
   <span class="spacer"></span>
+  <!-- Split (ui/split.js): opens #split-panel in the right rail. -->
+  <button class="btn more" id="split-toggle" aria-expanded="false" aria-controls="split-panel" data-i18n="Split"
+          data-i18n-title title="Cut the part in two, with a seam to glue the halves back together after printing.">Split</button>
   <button class="btn" id="fins-toggle" data-i18n="Add fins">Add fins</button>
   <!-- One Export button, three formats. A menu, not a <select>: an export is an
        action, and a <select> won't re-fire when the same format is picked twice. -->
@@ -250,6 +253,79 @@
      draw-mode options panel can never overlap the receipt or overflow the viewport
      -- under pressure the rail scrolls and a flex spacer keeps status pinned low. -->
 <div id="right-rail">
+<!-- Split (ui/split.js): where the cut goes, the glue seam's sizes, and the button
+     that does it. The cut shows on the part while this is open. -->
+<aside id="split-panel" aria-labelledby="split-title" hidden>
+  <div class="split-head">
+    <h4 id="split-title" data-i18n="Split part">Split part</h4>
+    <button type="button" class="btn sm" id="split-close" data-i18n="Cancel">Cancel</button>
+  </div>
+  <p class="mut" data-i18n="Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.">Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.</p>
+  <div class="fld row">
+    <span data-i18n="Cut across">Cut across</span>
+    <span class="seg" id="split-axis" role="group" aria-label="Cut across"><button type="button" class="btn sm" data-axis="x">X</button><button
+      type="button" class="btn sm" data-axis="y">Y</button><button type="button" class="btn sm" data-axis="z">Z</button></span>
+  </div>
+  <div class="fld row">
+    <input type="range" id="split-at" min="0" max="1000" step="1" value="500" aria-label="Where the cut is">
+    <span class="split-num"><input type="number" id="split-mm" min="0" step="0.1" aria-label="Where the cut is, in mm"> <span class="mut">mm</span></span>
+  </div>
+  <p class="mut" data-i18n="Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.">Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.</p>
+  <div class="fld row" data-i18n-title title="Which half carries the skirt. Each half is laid on the plate so its skirt points up and prints without support.">
+    <span data-i18n="Skirt on">Skirt on</span>
+    <span class="seg" id="split-half" role="group" aria-label="Skirt on"><button type="button" class="btn sm" data-flip="0"></button><button
+      type="button" class="btn sm" data-flip="1"></button></span>
+  </div>
+  <div class="fld row" data-i18n-title title="Outside wraps the skirt round the part. Inside lines the hollow with it and leaves the outside clean. Both does the two, for the firmest hold.">
+    <span data-i18n="Skirt side">Skirt side</span>
+    <span class="seg" id="split-side" role="group" aria-label="Skirt side"><button type="button" class="btn sm" data-side="outside" data-i18n="Outside">Outside</button><button
+      type="button" class="btn sm" data-side="inside" data-i18n="Inside">Inside</button><button
+      type="button" class="btn sm" data-side="both" data-i18n="Both">Both</button></span>
+  </div>
+  <div class="fld row" data-i18n-title title="All round: the whole cut gets a skirt, and you can remove parts of it. Brush on: start with none and brush it on where you want it.">
+    <span data-i18n="Skirt">Skirt</span>
+    <span class="seg" id="split-bare" role="group" aria-label="Skirt"><button type="button" class="btn sm" data-bare="0" data-i18n="All round">All round</button><button
+      type="button" class="btn sm" data-bare="1" data-i18n="Brush on">Brush on</button></span>
+  </div>
+  <!-- Where the skirt goes: what a click on the part does, and with what. -->
+  <div class="fld row" data-i18n-title title="Place cut: a click moves the cut. Add: put skirt where you brush or click. Remove: take it off there.">
+    <span data-i18n="Clicks">Clicks</span>
+    <span class="seg" id="split-tool" role="group" aria-label="Clicks"><button type="button" class="btn sm" data-tool="cut" data-i18n="Place cut">Place cut</button><button
+      type="button" class="btn sm" data-tool="back" data-i18n="Add skirt">Add skirt</button><button
+      type="button" class="btn sm" data-tool="out" data-i18n="Remove">Remove</button></span>
+  </div>
+  <div id="split-mask" hidden>
+    <div class="fld row">
+      <span class="seg" id="split-with" role="group" aria-label="Brush or flat side"><button type="button" class="btn sm" data-with="brush" data-i18n="Brush">Brush</button><button
+        type="button" class="btn sm" data-with="flat" data-i18n="Flat side">Flat side</button></span>
+      <label id="split-brush-fld" data-i18n-title title="How wide the brush is."><input type="number" id="split-brush" min="1" max="200" step="1" value="10"> <span class="mut">mm</span></label>
+    </div>
+    <p class="mut" id="split-mask-hint"></p>
+  </div>
+  <div class="split-btns" id="split-masked" hidden>
+    <button type="button" class="btn sm" id="split-mask-undo" data-i18n="Undo">Undo</button>
+    <button type="button" class="btn sm" id="split-mask-clear" data-i18n="Clear all">Clear all</button>
+  </div>
+  <label class="fld row" data-i18n-title title="How much is taken out at the cut to leave room for glue. 0 makes the halves meet exactly.">
+    <span><span data-i18n="Glue gap">Glue gap</span> <span class="mut">mm</span></span>
+    <input type="number" id="split-gap" min="0" max="2" step="0.05" value="0.2">
+  </label>
+  <label class="fld row" data-i18n-title title="How far the skirt stands up past the cut. 0 leaves it out, for a plain cut.">
+    <span><span data-i18n="Skirt height">Skirt height</span> <span class="mut">mm</span></span>
+    <input type="number" id="split-height" min="0" max="20" step="0.1" value="0.6">
+  </label>
+  <label class="fld row" data-i18n-title title="Space between the skirt and the side of the other half. More goes together more easily; less lines the halves up better.">
+    <span><span data-i18n="Skirt clearance">Skirt clearance</span> <span class="mut">mm</span></span>
+    <input type="number" id="split-clear" min="0" max="2" step="0.05" value="0.2">
+  </label>
+  <label class="fld row" data-i18n-title title="How thick the skirt is. Keep it at least as wide as one line from your nozzle.">
+    <span><span data-i18n="Skirt thickness">Skirt thickness</span> <span class="mut">mm</span></span>
+    <input type="number" id="split-thick" min="0.2" max="5" step="0.05" value="0.5">
+  </label>
+  <p class="mut" id="split-sizes" hidden></p>
+  <p class="split-msg" id="split-msg" role="status" hidden></p>
+  <button type="button" class="btn primary" id="split-go" data-i18n="Split part">Split part</button>
+</aside>
 <!-- Fin options live OUTSIDE the topbar on purpose. Inline, they appeared and
      disappeared with the toggle, which re-flowed the whole bar and pushed it onto
      a second row on narrower screens: the act of turning fins on moved every

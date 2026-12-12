@@ -99,7 +99,7 @@ body.no-part #viewport canvas { pointer-events: none; }
 /* Narrower windows: shed words before anything wraps. GitHub and Ko-fi go to
    icons first (their titles and aria-labels still say what they are), then the
    brand text, the Build volume label and some slider width. */
-@media (max-width: 1320px) {
+@media (max-width: 1420px) {
   #topbar { gap: 10px; }
   #topbar .btn.gh .lbl, #topbar .btn.kofi .lbl { display: none; }
 }
@@ -531,7 +531,7 @@ body.no-part #viewport canvas { pointer-events: none; }
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   backdrop-filter: blur(6px);
 }
-#fin-opts .fld {
+#fin-opts .fld, #split-panel .fld {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -562,7 +562,7 @@ body.no-part #viewport canvas { pointer-events: none; }
   color: #06121f; font-weight: 600; }
 #fin-opts .mode-seg .btn:focus-visible { position: relative; z-index: 1; }   /* ring over the neighbour */
 #fin-opts .mode-note { margin: 0; font-size: 11px; line-height: 1.35; color: var(--dim); }
-#fin-opts .fld.row {
+#fin-opts .fld.row, #split-panel .fld.row {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -572,6 +572,37 @@ body.no-part #viewport canvas { pointer-events: none; }
 /* Bed pad's Auto option names what it built ("Auto (Sure hold)"), which the
    130px cap cut off -- the one label that must be read whole. */
 #fin-opts .fld.row select#bed-pad { max-width: 170px; }
+
+/* Split's panel (ui/split.js), over the fin settings in the same rail. */
+#split-panel {
+  flex: none; box-sizing: border-box; width: 272px; max-height: 100%; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); font-size: 13px;
+}
+#split-panel[hidden] { display: none; }
+#split-panel p { margin: 0; line-height: 1.4; }
+#split-panel .mut { color: var(--dim); font-size: 12px; }
+#split-panel h4 { margin: 0; font-size: 14px; }
+#split-panel .split-head { display: flex; align-items: center; justify-content: space-between; }
+#split-panel input[type=range] { flex: 1 1 0; min-width: 0; }
+#split-panel input[type=number] {
+  width: 64px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--bg); color: var(--text); font: inherit;
+}
+#split-panel .split-num { flex: none; }
+#split-mask:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
+#split-panel .split-btns:not([hidden]) { display: flex; gap: 6px; }
+#split-mask .seg { margin-inline-start: 0; }
+/* a phone's panel covers the part: while the skirt is brushed, only its tools stay */
+@media (max-width: 600px) {
+  #split-panel.masking > :not(.split-head, #split-mask, #split-masked, #split-msg, :has(#split-tool)) { display: none; }
+}
+#split-panel .seg { display: flex; flex: none; margin-inline-start: auto; }
+#split-panel .fld.row { flex-wrap: wrap; }
+#split-panel .seg .btn { padding-inline: 8px; }
+#split-panel .split-msg { color: #ffb454; }
+@media (max-width: 600px) { #split-panel { width: auto; align-self: stretch; } }
 
 /* Collapsible sections (issue #41). */
 #fin-opts .sec { border-top: 1px solid var(--line); padding-top: 8px; }
