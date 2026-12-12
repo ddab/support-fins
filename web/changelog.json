@@ -162,6 +162,11 @@
       "date": "2026-11-29",
       "check": "held",
       "text": "Auto can use is now a list you drag into order: kinds higher up claim the overhangs first. Edge walls above Straight walls hold every free edge first; Gussets above the walls go first and walls fill the rest."
+    },
+    {
+      "date": "2026-12-11",
+      "check": "held",
+      "text": "Gussets follow a side that curves or leans (a hub flaring into a disc, a side leaning in) and notch round a stem or rib hanging into their way, tined into its sides, in Draw, Auto and the paint bucket."
     }
   ]
 }

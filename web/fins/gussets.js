@@ -224,18 +224,26 @@ function sidesNear(ctx, p, z) {
     }
   }
   hits.sort((a, b) => a.t - b.t);
-  const out = [];
-  for (const h of hits) {
-    const face = nearestFace(tris, h.w);
-    if (face < 0) continue;
-    const dir = gussetDir(topo, rot, face);
-    if (!dir || out.some((s) => s.face === face || s.dir[0] * dir[0] + s.dir[1] * dir[1] > 0.9)) continue;
-    // the fin runs out from the side TOWARDS the red
-    if ((p[0] - h.w[0]) * dir[0] + (p[1] - h.w[1]) * dir[1] <= 0) continue;
-    out.push({ w: h.w, face, dir });
-    if (out.length === 2) break;
-  }
-  return out;
+  const pick = (maxDeg) => {
+    const out = [];
+    for (const h of hits) {
+      const face = nearestFace(tris, h.w);
+      if (face < 0) continue;
+      const dir = gussetDir(topo, rot, face, maxDeg);
+      if (!dir || out.some((s) => s.face === face || s.dir[0] * dir[0] + s.dir[1] * dir[1] > 0.9)) continue;
+      // the fin runs out from the side TOWARDS the red
+      if ((p[0] - h.w[0]) * dir[0] + (p[1] - h.w[1]) * dir[1] <= 0) continue;
+      out.push({ w: h.w, face, dir });
+      if (out.length === 2) break;
+    }
+    return out;
+  };
+  // An upright side first, as always; only where there is none, one that curves or
+  // leans as far as Draw takes it (GUSSET.maxLean), which gussetAt traces -- a hub's
+  // flare under a disc. (A round boss's own underside leans too: with the tube's wall
+  // right there, it is no side.)
+  const upright = pick(GUSSET.maxUpright);
+  return upright.length ? upright : pick(GUSSET.maxLean);
 }
 
 /** How far out from `w` along `dir` the overhang runs: until its underside climbs

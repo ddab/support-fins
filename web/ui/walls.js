@@ -8,7 +8,7 @@ import { t, tn } from './i18n.js';
 import * as THREE from 'three';
 import { drawnWall } from '../draw.js';
 import { drawnCircle, circleHalves, centreAt } from '../drawcircle.js';
-import { GUSSET, gussetAt, gussetDir, sideNormal } from '../gusset.js';
+import { GUSSET, gussetAt, gussetSide, sideNormal } from '../gusset.js';
 import { hoopAt } from '../hoop.js';
 import { bucketFill } from '../fins/bucket.js';
 import { arcThrough, arcStations } from '../drawarc.js';
@@ -1011,7 +1011,7 @@ export function drawClick(e) {
   const step = clickStep(drawShape, { start: drawStart, end: drawEnd, side: drawFace });
   if (step === 'reach') { placeGusset(hit.point.clone()); return; }
   if (step === 'side') {
-    if (!gussetDir(topology, rotM3.elements, hit.faceIndex)) {
+    if (!gussetSide(topology, rotM3.elements, hit.faceIndex)) {
       drawMsg = t('couldn’t start a gusset there: {reason}',
                   { reason: t('start a gusset on a side of the part — an upright face under the overhang') });
       updateReadout(lastBuilt);

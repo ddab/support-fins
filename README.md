@@ -159,6 +159,36 @@ along it hold the whole curve:
 
 ![Two gussets holding a curved lip off the side of a part](docs/images/gusset-curved-lip.png)
 
+**Sides that curve or lean.** The side doesn't have to be a straight wall. A hub that
+flares out into a disc (a cable reel's, say), or a side that leans in under the overhang,
+takes a gusset too, and you can click on the curve itself, up to 70° from upright. Where
+a straight gusset won't fit, the gusset follows the side instead: its inner edge traces
+the side's outline from the click, kept the breakaway gap off it. Under a flare, the
+gusset fills the curved corner between the upright part and the overhang, with its side
+tines into the upright part and on up the curve, one per millimetre, until the curve
+flattens to within 20° of level. Over a side that leans in, the gusset stands on the side,
+a foot gap off it. Auto's gussets and the paint bucket's Gusset and Hoop fills find these sides too, where
+no upright side is next to the overhang. On a reel printed hub down, Auto now places
+78 gussets under the bell instead of 27, and the bucket fills it with 42 instead of
+refusing.
+
+![A gusset filling the curved corner under a reel's flaring bell, side tines into the hub and on up the curve](docs/images/gusset-curve-tines.png)
+
+**Notches.** If something hangs down into a gusset's way, a stem under the arm, a boss
+or a rib, the gusset steps around it: its top comes down under the obstacle's bottom,
+with the breakaway gap all round, and goes back up to the overhang beyond it. The
+notch's walls are square, standing the gap off the obstacle's sides, and side tines run
+up them into the obstacle, the same way the gusset's inner edge is tined to the side. So one
+gusset can reach past it to the arm's tip, the way a plate cut around it by hand would.
+It still has to fit: the 50° underside has to pass under the obstacle, so a gusset
+reaching only just past it may be refused where a longer one stands.
+
+![One gusset off a C bracket's upright, notched around the stem hanging from the arm, with side tines up the notch's wall](docs/images/gusset-notch.png)
+
+On a straight side with nothing in the way nothing changes. A very short gusset tucked
+right under a flare's steep start is still refused, since there is no upright side there
+to hold it: reach further out, or click lower.
+
 A gusset is refused, with the reason, if the side isn't solid where its tines go, if the
 reach is too short, if it would run into the part, or if it would touch another support
 (the two would fuse into one piece).
