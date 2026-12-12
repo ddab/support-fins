@@ -387,6 +387,75 @@ Clicks land on the part you can see, so you can draw supports inside while the c
 on. It only changes the view: it isn't saved, and the export is always the whole part.
 Click **Section** again to turn it off.
 
+### Split a part and glue it back together
+
+For a part too tall for the printer, or one that prints better as two pieces. **Split**,
+in the top bar, cuts it in two and adds a seam for the glue:
+
+![The top bar with the Split button ringed, left of Add fins](docs/images/split-button.png)
+
+1. Click **Split**. An orange sheet shows the cut, and the skirt is drawn on the part.
+2. Pick **Cut across X**, **Y** or **Z**, then say where: click the part, slide the cut, or
+   type it in mm. A click on a flat face square to the cut (a ledge, a shoulder) puts it
+   flush with that face, the skirt standing on it; anywhere else, at the layer you click. A
+   blue sheet shows where a click would cut, brighter on a face. To cut at an angle,
+   rotate the part first: the cut stays square to the bed.
+3. Click **Split part**. The halves stand side by side on the plate as two models, each
+   on its own to turn, support and export. **Undo** in the message at the bottom (there
+   for a minute) brings the whole part back.
+
+![An enclosure about to be split across Z: the orange sheet is the cut, the orange line round it the skirt, and the Split part panel is on the right](docs/images/split-app.png)
+
+![The two halves side by side on the plate, the lower one with its skirt standing up round the cut](docs/images/split-halves.png)
+
+One half keeps a **skirt**: a thin wall that stands up past the cut beside the other half,
+so it can't slide while the glue sets. It tapers back into the part underneath, and both
+halves are laid with the cut level and the skirt pointing up, so it prints without support.
+
+![Close-up of the skirt: a thin lip standing just past the cut, tapering back into the wall below](docs/images/split-skirt.png)
+
+**Skirt on** picks the half that carries it: bottom or top, left or right, front or back.
+**Skirt side** puts it round the **outside**; **inside**, lining the hollow so the outside
+stays clean; or **both**. Outside also follows walls set back behind a gap that opens to the
+outside, but not walls and holes closed off in the middle of the part: pick **both** for
+those.
+
+The skirt doesn't have to go all the way round. **Skirt** sets where you start: **All
+round**, or **Brush on**, with none until you put it there (on any wall: it sets **Skirt
+side** to both). Then pick what **Clicks** do, **Add skirt** or **Remove**, and use either:
+
+- **Brush**: drag along the cut. The circle is what it covers, and its width is beside it;
+  it goes faint where it is too far from the cut to reach the skirt. Drag off the part to
+  turn the view.
+- **Flat side**: click a flat side to do all of it at once.
+
+![Brushing the skirt on: orange where the brush has been, pink where there is none yet, the white circle showing the brush](docs/images/split-brush.png)
+
+Where there is no skirt, its line shows pink. **Undo** (or Ctrl/Cmd+Z) takes back the last
+stroke or side, and **Clear all** goes back to the start.
+
+What you brushed belongs to that stretch of wall: it stays when you slide the cut along it
+or swap the skirt's half. It counts only for cuts across the same axis. Set **Clicks** to
+**Place cut** (or press Esc) to move the cut again. On a phone, that also brings back the
+rest of the panel, **Split part** with it.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Glue gap | 0.2 mm | Taken out at the cut to leave room for glue; 0 makes the halves meet exactly |
+| Skirt height | 0.6 mm | How far the skirt stands up past the cut; 0 is a plain cut with no skirt |
+| Skirt clearance | 0.2 mm | Space between the skirt and the side of the other half |
+| Skirt thickness | 0.5 mm | How thick the skirt is: keep it at least one line of your nozzle |
+
+- An outside skirt shows on the finished part. Where the other half gets wider just past
+  the cut it has less room, so it is thinner there or left out, and the panel says so.
+- The inside is any bore, and any space whose walls face each other: between the two walls
+  of a box or tube cut lengthwise, or in a channel. It has to be wide enough that the skirt
+  doesn't block it. On a solid part the panel says there is none.
+- The part has to be a closed solid. Colours and slicer settings in a 3MF don't carry
+  over to the halves, nor do walls you had drawn.
+
+The geometry is `web/split.js`, tested in `tests/split.test.js`.
+
 ### The "no config, geometry only" notice
 
 Opening the 3MF, **Bambu Studio** ("invalid config, load geometry data only") and

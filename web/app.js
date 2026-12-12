@@ -35,6 +35,7 @@ import './ui/navigation.js';
 import './ui/camviews.js';
 import { syncViewCube } from './ui/viewcube.js';
 import './ui/scale.js';
+import { splitActive, splitHover, splitClick, splitLeave, splitUndo } from './ui/split.js';
 import { updateReadout } from './ui/readout.js';
 import {
   drawnWalls, drawnTris, drawStart, selectedWall, drawActive, sizeMarkers, clearPreview,
@@ -74,7 +75,10 @@ addEventListener('keydown', (e) => {
   }
   if (!(e.metaKey || e.ctrlKey)) return;
   const k = e.key.toLowerCase();
-  if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if (k === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else if (!splitUndo()) undo();     // Split's last mask first
+  }
   else if (k === 'y') { e.preventDefault(); redo(); }
 });
 
@@ -102,6 +106,12 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (removeActive()) {
     hoverFace.visible = false;
     hoverRemove(ev);
+    return;
+  }
+  // Split's panel is open: the pointer shows where a click would put the cut
+  if (splitActive()) {
+    hoverFace.visible = false;
+    if (pressAt) splitLeave(); else splitHover(ev);
     return;
   }
   // Draw / Suggest "+ Add": the pointer places wall endpoints ON the overhang, so
@@ -134,6 +144,7 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
 
 renderer.domElement.addEventListener('pointerleave', () => {
   hoverFace.visible = false;
+  splitLeave();
   clearFinHover();
 });
 
@@ -168,6 +179,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // Remove-fins mode: one click drops just the fin under the pointer.
   if (removeActive()) {
     clickRemove(e);
+    return;
+  }
+
+  if (splitActive()) {
+    splitClick(e);
     return;
   }
 

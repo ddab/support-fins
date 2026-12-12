@@ -9,6 +9,7 @@ import { buildTopology, analyze, DEFAULT_THRESHOLD, MIN_REGION_AREA } from '../o
 import { el } from './dom.js';
 import { scene, controls, frame, clip, MODEL, requestRender } from './scene.js';
 import { setSection, followPart } from './section.js';
+import { followSplit } from './split.js';
 import { showToolbar } from './toolbar.js';
 import { removeMode, cancelRemove, resetRemovals } from './remove.js';
 import { resetHistory } from './history.js';
@@ -404,6 +405,7 @@ export function shade() {
   updateLoadReadout();
   syncLoadUI();            // re-light the pad button for the load's new world direction
   followPart();            // a section cut turns and reseats with the part
+  followSplit();           // and an open Split looks again at the new pose
   return size;
 }
 
