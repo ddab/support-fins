@@ -167,6 +167,11 @@
       "date": "2026-12-11",
       "check": "held",
       "text": "Gussets follow a side that curves or leans (a hub flaring into a disc, a side leaning in) and notch round a stem or rib hanging into their way, tined into its sides, in Draw, Auto and the paint bucket."
+    },
+    {
+      "date": "2026-12-12",
+      "check": "easy",
+      "text": "Draw a Gusset or Hoop from the overhang: click the spot to hold first, then the side it comes off. The gusset lines itself up to end right at that spot. Clicking the side first still works."
     }
   ]
 }

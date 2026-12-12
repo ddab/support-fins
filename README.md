@@ -130,10 +130,13 @@ prints without support of its own, and whose top holds up the overhang.
 
 ![The Draw shape buttons: Line, Curve, Gusset and Hoop](docs/images/draw-shapes.png)
 
-Click the upright side
-under the overhang, then click the point on the overhang the gusset should reach out to.
-It always runs square off the side. The second click only sets how far it reaches, and the
-preview shows it before you commit. Backspace takes back the first click; Esc or a right
+Click the point on
+the overhang you want held, then the side of the part the gusset should come off. The
+gusset slides along that side to line up with your point and ends right at it, so the
+second click only picks the side (and has to be below the overhang). Or click the side
+first, then how far out on the overhang to reach. Either way it runs square off the side,
+and the preview shows it before you commit. Hoops take their two clicks in either order
+too. Backspace takes back the first click; Esc or a right
 click cancels. Place as many as you like, side by side.
 
 ![Two gussets holding up the arm of an upside-down L](docs/images/gusset-app.png)

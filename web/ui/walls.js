@@ -8,7 +8,8 @@ import { t, tn } from './i18n.js';
 import * as THREE from 'three';
 import { drawnWall } from '../draw.js';
 import { drawnCircle, circleHalves, centreAt } from '../drawcircle.js';
-import { GUSSET, gussetAt, gussetSide, sideNormal } from '../gusset.js';
+import { GUSSET, gussetAt } from '../gusset.js';
+import { finFromClicks, gussetStart } from '../gussetclicks.js';
 import { hoopAt } from '../hoop.js';
 import { bucketFill } from '../fins/bucket.js';
 import { arcThrough, arcStations } from '../drawarc.js';
@@ -41,12 +42,13 @@ export function setDrawnWalls(w) { drawnWalls = w; }
 export let drawnMesh = null;
 export let drawnTris = [];
 export let drawStart = null;       // Vector3 (local) -- first click of a wall in progress
-let drawFace = null;              // a gusset in progress: the side face its first click hit
+let drawFace = null;              // a gusset in progress: the face its first click hit (a side, or the overhang)
 let drawEnd = null;                // Vector3 (local) -- a curve's second click (its other end)
 let drawEye = null;                // Vector3 (world) -- the camera at a circle's centre click
 // Line or Curve (local issue 063): a curve is three clicks -- its ends, then a point it
 // runs through -- built round the circular arc through all three (drawarc.js).
-// Gusset (gusset.js) is two clicks too: a side of the part, then the overhang it holds;
+// Gusset (gusset.js) is two clicks too: a side of the part and the overhang it holds, in
+// either order (gussetclicks.js);
 // Hoop (hoop.js) the same two, the gusset then following the overhang's edge round.
 // Circle (drawcircle.js) is two clicks: its centre, then a point on its rim.
 // Remembered per browser (optional).
@@ -68,6 +70,8 @@ const ghostMaterial = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide, clippingPlanes: clip,
 });
 let ghostMesh = null;
+let hoverFace = null;     // the face under the cursor (updatePreview): a gusset's second click
+let askSide = false;      // a second click missed the side: say so until the cursor finds one
 let ghostQueued = null;   // the wall in progress's ghost, built at most once a frame (updatePreview)
 
 // endpoint dot, cursor dot, and the rubber-band line between them. Unit radius;
@@ -156,6 +160,7 @@ export function printTriangles(topology, rot, { x: dx, y: dy, z: dz }) {
 
 /** Drop any wall-in-progress and hide every transient draw visual. */
 export function clearPreview() {
+  askSide = false;
   drawStart = drawEnd = drawFace = drawEye = null;
   ghostQueued = null;   // a frame already queued would rebuild the dropped wall's ghost
   drawDot.visible = drawDot2.visible = drawCursor.visible = drawBand.visible = false;
@@ -452,7 +457,8 @@ export function removeSelected() {
 
 /** Show the endpoint / cursor / band, and a live ghost of the wall in progress. A
  *  curve with both ends down bends through the cursor: its third click. */
-function updatePreview(hitPoint) {
+function updatePreview(hitPoint, face = hoverFace) {
+  hoverFace = face;
   // a wall end snaps onto another wall's end; a curve's third click goes where it's put
   const p = drawEnd ? hitPoint : snapEnd(hitPoint);
   drawCursor.position.copy(p);
@@ -483,11 +489,9 @@ function updatePreview(hitPoint) {
     if (drawFace !== null) {
       // a gusset in progress: the ghost is the fin the second click stands, and a
       // spot it can't reach says why at once (the band turns red)
-      const r = finAt([ga.x, ga.y, ga.z], [gb.x, gb.y, gb.z], drawFace, tris,
-                         { topo: topology, rot: rotM3.elements, offset: lastResult.offset,
-                           supports: supportsOnScreen() });
+      const { r } = finAt(ga, gb, hoverFace);
       if (r.ok) { ghostMesh = meshFrom(r.tris, ghostMaterial); ghostMesh?.layers.disable(MODEL); }
-      showGhostMsg(r.ok ? '' : gussetWhy(r), 'gusset');
+      showGhostMsg(r.ok || (r.noSide && !askSide) ? '' : gussetWhy(r), 'gusset');   // (noSide: not at the side yet)
       return;
     }
     if (ring) {
@@ -568,25 +572,26 @@ function placeCircle(eWorld) {
   updateFit();
 }
 
-/** The gusset (or, drawing a Hoop, the hoop) a click at `o` stands off the side at `w`. */
-const finAt = (w, o, side, tris, opts) => (drawShape === 'hoop' ? hoopAt : gussetAt)(w, o, side, tris, opts);
+/** The gusset (or, drawing a Hoop, the hoop) the first click at `a` (on `drawFace`) and a
+ *  second at `b` on `face` stand, whichever of the two is the side (gussetclicks.js). */
+const finAt = (a, b, face) => finFromClicks(drawShape === 'hoop' ? hoopAt : gussetAt, a.toArray(), drawFace, b.toArray(), face,
+  partPrintTriangles(), { topo: topology, rot: rotM3.elements, offset: lastResult.offset, supports: supportsOnScreen() },
+  drawShape === 'hoop');
 
-/** Commit the gusset off the side clicked first (`drawStart` on `drawFace`) out to `bWorld`. */
-function placeGusset(bWorld) {
+/** Commit the gusset the first click (`drawStart` on `drawFace`) and this one stand. */
+function placeGusset(bWorld, face) {
   part.updateMatrixWorld();
-  const aWorld = part.localToWorld(drawStart.clone());
-  const r = finAt([aWorld.x, aWorld.y, aWorld.z], [bWorld.x, bWorld.y, bWorld.z], drawFace,
-                     partPrintTriangles(), { topo: topology, rot: rotM3.elements, offset: lastResult.offset,
-                                             supports: supportsOnScreen() });
+  const { r, w, o, side } = finAt(part.localToWorld(drawStart.clone()), bWorld, face);
   if (!r.ok) {
-    // keep the side: the next click tries another reach
+    askSide = !!r.noSide;
+    // keep the first click: the next one tries another reach, or another side
     showGhostMsg(gussetWhy(r), 'gusset');
     return;
   }
   drawMsg = '';
   histPush();
-  drawnWalls.push({ kind: 'gusset', ...(drawShape === 'hoop' ? { hoop: true } : {}), n: sideNormal(topology, drawFace), a: drawStart.clone(),
-                   b: part.worldToLocal(bWorld.clone()) });
+  drawnWalls.push({ kind: 'gusset', ...(drawShape === 'hoop' ? { hoop: true } : {}), n: side,
+                   a: part.worldToLocal(new THREE.Vector3(...w)), b: part.worldToLocal(new THREE.Vector3(...o)) });
   clearPreview();
   rebuildDrawn();
   updateReadout(lastBuilt);
@@ -855,9 +860,9 @@ export function syncDrawControls() {
   el('draw-hint').innerHTML = drawBucket
     ? t('Hover a red overhang to light it, then click to fill all of it with the shape picked above — every one that fits, as Auto would place them. Each is a drawn support: click one to select it and remove it. Undo takes back the whole fill.')
     : drawShape === 'hoop'
-    ? t('Click a side of the part under an overhang, then the overhang. The hoop follows the overhang’s edge out and round back to the side, leaving the middle open, its underside climbing at {angle}° from both ends. Backspace takes back the side; Esc or right-click cancels.', { angle: GUSSET.angle })
+    ? t('Click a side of the part and the overhang above it, in either order. The hoop follows the overhang’s edge out and round back to the side, leaving the middle open, its underside climbing at {angle}° from both ends. Backspace takes back the first click; Esc or right-click cancels.', { angle: GUSSET.angle })
     : drawShape === 'gusset'
-    ? t('Click a side of the part under an overhang, then the point on the overhang the gusset should reach out to. It runs square off the side, its underside climbing at {angle}° so nothing under it touches the plate. Backspace takes back the side; Esc or right-click cancels.', { angle: GUSSET.angle })
+    ? t('Click the point on the overhang to hold, then the side of the part the gusset should come off: it lines up with that point. Or click the side first, then how far out to reach. It runs square off the side, its underside climbing at {angle}° so nothing under it touches the plate. Backspace takes back the first click; Esc or right-click cancels.', { angle: GUSSET.angle })
     : drawShape === 'circle'
     ? t('Click the centre of a ring wall, then a point on the red faces for its rim. The ring stands as two half circles, so each half breaks away by itself. Backspace takes back the centre; Esc or right-click cancels.')
     : drawShape === 'curve'
@@ -916,7 +921,7 @@ export function drawHover(ev) {
     renderer.domElement.style.cursor = 'crosshair';
   } else if (hit) {
     slipOff(hit, true);   // Draw's own cursor carries on over the rest of the part
-    updatePreview(hit.point);
+    updatePreview(hit.point, hit.faceIndex);
     renderer.domElement.style.cursor = 'crosshair';
   } else if (!drawStart) {
     drawBand.visible = false;
@@ -1009,11 +1014,11 @@ export function drawClick(e) {
     return;
   }
   const step = clickStep(drawShape, { start: drawStart, end: drawEnd, side: drawFace });
-  if (step === 'reach') { placeGusset(hit.point.clone()); return; }
+  if (step === 'reach') { placeGusset(hit.point.clone(), hit.faceIndex); return; }
   if (step === 'side') {
-    if (!gussetSide(topology, rotM3.elements, hit.faceIndex)) {
+    if (!gussetStart(topology, rotM3.elements, hit.faceIndex)) {
       drawMsg = t('couldn’t start a gusset there: {reason}',
-                  { reason: t('start a gusset on a side of the part — an upright face under the overhang') });
+                  { reason: t('start a gusset on the overhang it should hold, or on a side of the part under it') });
       updateReadout(lastBuilt);
       return;
     }
@@ -1021,7 +1026,7 @@ export function drawClick(e) {
     drawStart = part.worldToLocal(hit.point.clone());
     drawFace = hit.faceIndex;
     drawMsg = '';
-    updatePreview(hit.point);
+    updatePreview(hit.point, hit.faceIndex);
     updateReadout(lastBuilt);
     syncBack();
     return;
@@ -1031,12 +1036,12 @@ export function drawClick(e) {
     drawStart = part.worldToLocal(snapEnd(hit.point));
     drawEye = drawShape === 'circle' ? camera.position.clone() : null;
     drawMsg = '';
-    updatePreview(hit.point);
+    updatePreview(hit.point, hit.faceIndex);
     updateReadout(lastBuilt);
     syncBack();
   } else if (step === 'end') {
     drawEnd = part.worldToLocal(snapEnd(hit.point));
-    updatePreview(hit.point);
+    updatePreview(hit.point, hit.faceIndex);
   } else if (drawEnd) {
     placeWall(part.localToWorld(drawEnd.clone()), hit.point.clone());
   } else if (drawShape === 'circle') {
