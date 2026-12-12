@@ -17,7 +17,8 @@
  * The skirt goes OUTSIDE, INSIDE (it lines the hollow, the outside left clean) or BOTH. The
  * hollow is any bore, and any space whose walls face each other: between the two walls a
  * box or tube leaves when cut lengthwise, or the trough of a channel. (A trough is open to
- * the outside, so unless it lies between just two walls OUTSIDE follows it as well.) Either way it
+ * the outside, so OUTSIDE follows it as well, unless its walls are joined both above and
+ * below the cut, as a tube's are: two things standing side by side are not.) Either way it
  * follows what the two halves share at the cut, so a cut flush with a ledge puts it round
  * what stands on the ledge. Pure geometry, no DOM: positions in print space, Z up. The booleans
  * are Manifold's (cut.js), which needs a closed solid.
@@ -59,6 +60,12 @@ export async function solidOf(positions) {
  * `bare` starts from no skirt, for masks to put it where it's wanted. A preview then also
  * has `gone`, the skirt left out, and `inner`: an outside one leaves walls in the middle bare.
  *
+ * `piece` [x, y], seen from above, cuts off only the piece there: what hangs together on one
+ * side of the cut, the rest of the part left whole. What stood past the cut on it stands
+ * past it still. Nothing changes where the cut crosses one piece only. `pieces` in a preview
+ * is how many it crosses, `area` [x0, y0, x1, y1] where the one cut off is, and `tall` how
+ * high the two come out; `cutOff` is which of them it is, 'lower' or 'upper'.
+ *
  * Returns { lower, upper, skirt, kept, none } -- triangle soups, the share of the skirt that
  * could stand, and why none of an inside one could: 'solid' (nothing hollow at the cut) or
  * 'narrow' (too tight to line), or 'masked' -- or { why }: 'miss' (nothing on one side of the cut).
@@ -69,30 +76,35 @@ export async function splitSolid(solid, turn, at, opts = {}) {
   const plain = opts.skirt === false || !(height > 0);
   const owned = [], own = (x) => { owned.push(x); return x; };
   const halves = (own) => {
-    const part = own(solid.transform(turn));
+    const part = own(solid.transform(turn)), from = at + (opts.flush ? Math.max(gap, SPLIT.film) : gap);
     const lower = own(part.trimByPlane([0, 0, -1], -at));
-    const upper = own(part.trimByPlane([0, 0, 1], at + (opts.flush ? Math.max(gap, SPLIT.film) : gap)));
-    return { part, lower, upper, miss: lower.isEmpty() || upper.isEmpty() };
+    const upper = own(part.trimByPlane([0, 0, 1], from));
+    const h = { part, lower, upper, miss: lower.isEmpty() || upper.isEmpty() };
+    if (h.miss) return h;
+    h.sides = sidesOf(own, part, lower, at, gap);
+    h.pieces = Math.max(h.sides.up.length, h.sides.low.length);
+    return o.piece && h.pieces > 1 ? onePiece(M, own, h, at, from, o.piece, plain ? 0 : height) : h;
   };
   try {
     if (opts.preview) {
       // the masks alone changed, as they do while one is brushed: the rest is as it was
-      const key = JSON.stringify([[...turn], at, gap, height, o.clearance, o.thick, o.side, !!opts.flush, plain]);
+      const key = JSON.stringify([[...turn], at, gap, height, o.clearance, o.thick, o.side, !!opts.flush, plain, o.piece ?? null]);
       if (last?.solid !== solid || last.key !== key) {
         forgetSplit();
         const mine = [], keep = (x) => { mine.push(x); return x; };
         last = { solid, key, owned: mine };
-        const { part, lower, upper, miss } = halves(keep);
-        last.miss = miss;
-        if (!miss && !plain) last.seam = seamOf(M, keep, part, lower, upper, at, o);
+        const h = last.halves = halves(keep);
+        last.miss = h.miss;
+        if (!h.miss && !plain) last.seam = seamOf(M, keep, h, at, o);
       }
       if (last.miss) return { why: 'miss' };
       const s = last.seam && masked(CrossSection, own, last.seam, at, o);
-      return { skirt: soup(s?.solid), gone: soup(s?.gone), kept: s?.kept ?? 1, none: s?.none ?? null, inner: !!last.seam?.inner };
+      const { pieces, area = null, tall = null } = last.halves;
+      return { skirt: soup(s?.solid), gone: soup(s?.gone), kept: s?.kept ?? 1, none: s?.none ?? null, inner: !!last.seam?.inner, pieces, area, tall };
     }
-    const { part, lower, upper, miss } = halves(own);
-    if (miss) return { why: 'miss' };
-    const skirt = plain ? null : masked(CrossSection, own, seamOf(M, own, part, lower, upper, at, o), at, o);
+    const h = halves(own), { lower, upper } = h;
+    if (h.miss) return { why: 'miss' };
+    const skirt = plain ? null : masked(CrossSection, own, seamOf(M, own, h, at, o), at, o);
     let joined = lower;
     if (skirt?.solid) {
       joined = own(own(lower.add(skirt.solid)).simplify(SPLIT.weld));
@@ -100,7 +112,7 @@ export async function splitSolid(solid, turn, at, opts = {}) {
       const all = joined.decompose().map(own), sound = all.filter((m) => m.volume() > SPLIT.film ** 2);
       if (sound.length < all.length) joined = own(M.Manifold.compose(sound));
     }
-    return { lower: soup(joined, skirt?.solid && [at - height - 5 * (o.clearance + o.thick), at + height + 1]), upper: soup(upper), skirt: soup(skirt?.solid), kept: skirt?.kept ?? 1, none: skirt?.none ?? null };
+    return { lower: soup(joined, skirt?.solid && [at - height - 5 * (o.clearance + o.thick), at + height + 1]), upper: soup(upper), skirt: soup(skirt?.solid), kept: skirt?.kept ?? 1, none: skirt?.none ?? null, cutOff: h.cutOff ?? null };
   } catch (e) {
     forgetSplit();          // it may be half made
     throw e;
@@ -154,7 +166,7 @@ function facing(v, edge) {
  * the cut share -- and the space beside it the skirt may use: { ref, allow, all }, `all` a
  * square round everything; `inner` says an outside skirt leaves walls in the middle bare. Or { none } (splitSolid).
  */
-function lineOf(CrossSection, own, round, low, up, { out, side }) {
+function lineOf(CrossSection, own, round, low, up, joined, { out, side }) {
   const empty = () => { const q = own(CrossSection.square([1, 1])); return own(q.subtract(q)); };
   const some = (list) => (list.length ? own(CrossSection.union(list)) : empty());
   const pieces = (cs) => (cs.isEmpty() ? [] : cs.decompose().map(own));
@@ -173,10 +185,10 @@ function lineOf(CrossSection, own, round, low, up, { out, side }) {
     if (!open) { (roomy(v) ? bores : tight).push(v); continue; }
     if (!roomy(v) || facing(v, hull) <= 0.1) continue;
     troughs.push(v);
-    // between just two pieces it is the inside of something cut lengthwise; otherwise its
-    // walls are as much the part's outside
-    const near = round(v, 5e-3);
-    if (walls.filter((w) => !own(w.intersect(near)).isEmpty()).length === 2) between.push(v);
+    // between walls that are one thing above the cut and below it, it is the inside of
+    // something cut lengthwise; otherwise they are as much the part's outside
+    const near = round(v, 5e-3), by = walls.filter((w) => !own(w.intersect(near)).isEmpty());
+    if (by.length > 1 && joined(by)) between.push(v);
   }
   // (grown a hair, then held off the part: else a film is left along its wall)
   const air = own(all.subtract(ref)), snug = (list) => own(round(some(list), 0.01).intersect(air));
@@ -189,6 +201,70 @@ function lineOf(CrossSection, own, round, low, up, { out, side }) {
   const shutIn = [...bores, ...between];
   const inner = side === 'outside' && (shutIn.length > 1 || shutIn.some((v) => v.numContour() > 1));
   return { ref, allow, all, inner };
+}
+
+/** What the part is in on either side of the cut, each piece with its outline there:
+ *  { up, low }, lists of { m, cs }. Films a cut flush with a face leaves don't count. */
+function sidesOf(own, part, lower, at, gap) {
+  const z = at + Math.max(gap, SPLIT.film) + 1e-3;
+  const list = (m, z) => m.decompose().map(own).map((m) => ({ m, cs: own(m.slice(z)) })).filter((p) => p.cs.area() > 0.1);
+  return { up: list(own(part.trimByPlane([0, 0, 1], at)), z), low: list(lower, at - 1e-3) };
+}
+
+/** How near [x, y] is to outline `cs`, for picking between them: on its wall first, then
+ *  in a hollow of it (the smallest), then by distance. */
+function nearness(cs, [x, y]) {
+  let far = Infinity, within = 0, room = Infinity;
+  for (const p of cs.toPolygons()) {
+    let odd = false, twice = 0;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [ax, ay] = p[j], [bx, by] = p[i], dx = bx - ax, dy = by - ay;
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-12)));
+      far = Math.min(far, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+      if ((ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * dx) odd = !odd;
+      twice += ax * by - bx * ay;
+    }
+    if (!odd) continue;
+    within += Math.sign(twice);              // holes run the other way round
+    if (twice > 0) room = Math.min(room, twice / 2);
+  }
+  return within > 0 || far < 0.3 ? [0, far] : room < Infinity ? [1, room] : [2, far];
+}
+
+/**
+ * `h`, the halves of a whole cut, as the halves of one that takes off only the piece at
+ * `spot`. Where that is on one piece above the cut and one below, the smaller is it.
+ */
+function onePiece({ CrossSection }, own, h, at, from, spot, height) {
+  const { part, sides } = h;
+  const nearest = (list) => list.map((p) => [p, nearness(p.cs, spot)]).sort(([, a], [, b]) => a[0] - b[0] || a[1] - b[1])[0]?.[0];
+  // from the side with more pieces: the other's is what that one stands on
+  const [many, few] = sides.up.length >= sides.low.length ? [sides.up, sides.low] : [sides.low, sides.up];
+  const a = nearest(many), b = few.find((p) => !own(p.cs.intersect(a.cs)).isEmpty());
+  if (!b) return { ...h, miss: true };
+  const cut = a.m.volume() <= b.m.volume() ? a : b, above = sides.up.includes(cut);
+  const others = (above ? sides.up : sides.low).filter((p) => p !== cut);
+  const box = part.boundingBox(), shade = own(cut.m.project());
+  // out of the rest goes a column round it, a hair wider so no film is left along its wall;
+  // where something else is in the way, the piece itself
+  const [lo, hi] = above ? [at, box.max[2] + 1] : [box.min[2] - 1, from];
+  let column = own(own(own(shade.offset(0.02, 'Miter')).extrude(hi - lo)).translate([0, 0, lo]));
+  if (others.some((p) => own(p.m.intersect(column)).volume() > 1e-6)) {
+    column = cut.m;
+    if (!above && from > at) column = own(column.add(own(own(shade.extrude(from - at + 0.01)).translate([0, 0, at - 0.01]))));
+  }
+  const rest = own(part.subtract(column));
+  const lower = above ? rest : cut.m, upper = above ? own(cut.m.trimByPlane([0, 0, 1], from)) : rest;
+  if (lower.isEmpty() || upper.isEmpty()) return { ...h, miss: true };
+  const b2 = cut.cs.bounds(), tall = (m) => { const b = m.boundingBox(); return b.max[2] - b.min[2]; };
+  const out = { ...h, lower, upper, cutOff: above ? 'upper' : 'lower', area: [...b2.min, ...b2.max], tall: [Math.max(tall(lower), at + height - lower.boundingBox().min[2]), tall(upper)] };
+  if (above) out.ups = cut.cs;
+  else {
+    out.lows = cut.cs;
+    const near = others.map((p) => own(own(p.m.trimByPlane([0, 0, 1], at - 10)).project()));
+    out.beside = near.length ? own(CrossSection.union(near)) : null;
+  }
+  return out;
 }
 
 /** The area `masks` (splitSolid) leave the skirt out of, or null; `area` is where they start. A strip covers what stands
@@ -211,13 +287,17 @@ function maskOf(CrossSection, own, masks, out, area) {
 
 /** Everything about the skirt along the cut that doesn't depend on the masks, for `masked`
  *  to finish. `full` is null when none of it can stand. */
-function seamOf({ Manifold, CrossSection }, own, part, lower, upper, at, { gap, height, clearance, thick, side }) {
+function seamOf({ Manifold, CrossSection }, own, { part, lower, upper, sides, ups, lows, beside }, at, { gap, height, clearance, thick, side }) {
   const out = clearance + thick, top = at + height;
   const round = (cs, d) => own(cs.offset(d, 'Round', 2, SPLIT.round));
   // just off the cut: a face lying exactly in it has no one outline there
-  const up = own(part.slice(at + Math.max(gap, SPLIT.film) + 1e-3)), low = own(part.slice(at - 1e-3));
-  const { ref, allow, all, inner, none } = lineOf(CrossSection, own, round, low, up, { out, side });
+  const up = ups ?? own(part.slice(at + Math.max(gap, SPLIT.film) + 1e-3)), low = lows ?? own(part.slice(at - 1e-3));
+  const joined = (walls) => [sides.up, sides.low].every((side) => side.some((p) => walls.every((w) => !own(w.intersect(p.cs)).isEmpty())));
+  const line0 = lineOf(CrossSection, own, round, low, up, joined, { out, side });
+  const { ref, all, inner, none } = line0;
   if (none || ref.isEmpty()) return { full: null, none };
+  // one piece with the skirt on it has the rest of the part beside it, under the cut as well
+  const allow = beside ? own(line0.allow.subtract(round(beside, clearance))) : line0.allow;
   // everything of the upper half the skirt stands beside, seen from above: it has to drop in
   const over = own(own(upper.trimByPlane([0, 0, -1], -top)).project());
 

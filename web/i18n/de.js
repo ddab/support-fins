@@ -709,4 +709,10 @@ export default {
   "Click a flat side of the part to put skirt on all of it.": "Klicke eine ebene Seite des Teils an, um sie ganz mit Schürze zu versehen.",
   "Working it out…": "Wird berechnet …",
   "Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.": "Außen lässt Wände und Löcher aus, die im Teil eingeschlossen sind. Wähle „Beides“, damit auch sie eine Schürze bekommen.",
+  "Cut off": "Abtrennen",
+  "Everything": "Alles",
+  "One piece": "Ein Stück",
+  "Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.": "Alles: Der Schnitt geht quer durch das ganze Teil. Ein Stück: Nur das angeklickte Stück wird abgetrennt, alles daneben bleibt ganz.",
+  "Click the piece to cut off.": "Klicke das Stück an, das abgetrennt werden soll.",
+  "The cut goes through {n} separate pieces. Pick One piece to cut off just one.": "Der Schnitt geht durch {n} getrennte Stücke. Wähle „Ein Stück“, um nur eines abzutrennen.",
 };

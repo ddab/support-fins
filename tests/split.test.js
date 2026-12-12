@@ -237,8 +237,57 @@ Deno.test('split: outside follows walls set back behind a gap, not just the oute
   assert(await inBox((await split(tray, 10, { side: 'both' })).lower, [42.01, 28, 10.1], [43, 32, 10.6]) > 0.5, 'Both missed the middle');
   assert((await split(await shape(({ Manifold: M }) => M.cylinder(30, 10, 10, 64).subtract(M.cylinder(30, 8, 8, 64))), 15, { preview: true })).inner === false, 'a plain tube nagged about');
   // a box cut lengthwise is two walls: what is between them is still its inside
-  const b = await shape(({ Manifold: M }) => M.cube([40, 20, 30]).subtract(M.cube([34, 20, 40]).translate([3, 0, -5])));
-  assertClose(await inBox((await split(b, 15)).lower, [3.01, 1, 0], [36.99, 19, 30]), 0, 1e-3, 'skirt between the two walls');
+  const b = await shape(({ Manifold: M }) => M.cube([40, 20, 30]).subtract(M.cube([34, 20, 24]).translate([3, 0, 3])));
+  assertClose(await inBox((await split(b, 15)).lower, [3.01, 1, 3.01], [36.99, 19, 30]), 0, 1e-3, 'skirt between the two walls');
+});
+
+// --- one piece of several ---------------------------------------------------
+
+/** A plate with a lidded drum on it and a taller open box beside it. */
+const drumAndBox = () => shape(({ Manifold: M }) => M.cube([100, 60, 2])
+  .add(M.cylinder(18, 20, 20, 96).translate([30, 30, 2])).subtract(M.cylinder(16, 18, 18, 96).translate([30, 30, 2]))
+  .add(M.cube([20, 50, 38]).translate([70, 5, 2])).subtract(M.cube([16, 46, 40]).translate([72, 7, 2])));
+
+Deno.test('split: outside goes all round two things standing side by side', async () => {
+  const r = await split(await drumAndBox(), 12, { preview: true });
+  assert(r.pieces === 2 && !r.none, `${r.pieces} pieces, ${r.none}`);
+  // the sides that face each other
+  assert(await inBox(r.skirt, [50.01, 28, 12.1], [51, 32, 12.6]) > 0.5, 'no skirt on the drum beside the box');
+  assert(await inBox(r.skirt, [69, 20, 12.1], [69.99, 40, 12.6]) > 2, 'no skirt on the box beside the drum');
+});
+
+for (const [name, at] of [['part way up', 12], ['right under its lid', 18]]) {
+  Deno.test(`split: one piece -- the drum comes off ${name}, the box beside it stays whole`, async () => {
+    const p = await drumAndBox(), r = await split(p, at, { piece: [11, 30] });
+    assert(r.cutOff === 'upper');
+    same(box(r.upper).lo, [10, 10, at + 0.2], 'drum from');
+    same(box(r.upper).hi, [50, 50, 20], 'drum to');
+    assertClose(box(r.lower).hi[2], 40, 1e-3, 'the box was cut');
+    await fits(r, SPLIT.height);
+    const { Manifold } = await manifold(), low = await solidOf(r.lower), whole = await solidOf(p);
+    const beside = Manifold.cube([24, 58, 40]).translate([68, 1, 0]);
+    assertClose(low.intersect(beside).volume(), whole.intersect(beside).volume(), 1e-2, 'something happened to the box');
+    for (const [x, y] of [[50.45, 30], [9.55, 30], [30, 50.45], [30, 9.55]]) {
+      assert(await inBox(r.lower, [x - 0.2, y - 0.2, at + 0.1], [x + 0.2, y + 0.2, at + 0.5]) > 0.05, `no skirt at ${x}, ${y}`);
+    }
+    assertClose(await inBox(r.lower, [17, 17, at + 0.01], [43, 43, 40]), 0, 1e-3, 'left in the drum');
+    assert(low.decompose().length === 1, 'loose bits');
+  });
+}
+
+Deno.test('split: one piece, the skirt on it -- held off the rest of the part', async () => {
+  // upside down: the drum is the lower half
+  const flip = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
+  const r = await split(await drumAndBox(), -12, { piece: [30, -11] }, flip);
+  assert(r.cutOff === 'lower');
+  same(box(r.lower).lo, [9.3, -50.7, -20], 'drum from');
+  assertClose(box(r.upper).lo[2], -40, 1e-3, 'the box was cut');
+  await fits(r, 0);
+  // a box 0.5 mm off has no room for it
+  const close = await shape(({ Manifold: M }) => M.cube([60, 30, 2]).add(M.cube([20, 20, 20]).translate([5, 5, 0])).add(M.cube([20, 20, 30]).translate([25.5, 5, 0])));
+  const c = await split(close, -12, { piece: [6, -6] }, flip);
+  assertClose(box(c.lower).lo[0], 4.3, 0.02, 'no skirt on the free side');
+  assertClose(await shared(c.lower, c.upper), 0, 1e-3, 'the skirt runs into the piece beside it');
 });
 
 // --- areas the skirt is left out of ----------------------------------------

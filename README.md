@@ -400,6 +400,9 @@ in the top bar, cuts it in two and adds a seam for the glue:
    flush with that face, the skirt standing on it; anywhere else, at the layer you click. A
    blue sheet shows where a click would cut, brighter on a face. To cut at an angle,
    rotate the part first: the cut stays square to the bed.
+   Where the cut goes through several things standing side by side, **Cut off: One piece**
+   takes just one of them: click it, and the others stay whole. A click on its top picks it
+   without moving the cut, unless the cut is above it.
 3. Click **Split part**. The halves stand side by side on the plate as two models, each
    on its own to turn, support and export. **Undo** in the message at the bottom (there
    for a minute) brings the whole part back.
@@ -416,8 +419,8 @@ halves are laid with the cut level and the skirt pointing up, so it prints witho
 
 **Skirt on** picks the half that carries it: bottom or top, left or right, front or back.
 **Skirt side** puts it round the **outside**; **inside**, lining the hollow so the outside
-stays clean; or **both**. Outside also follows walls set back behind a gap that opens to the
-outside, but not walls and holes closed off in the middle of the part: pick **both** for
+stays clean; or **both**. Outside goes all round each of several things standing side by
+side, and follows walls set back behind a gap that opens to the outside, but not walls and holes closed off in the middle of the part: pick **both** for
 those.
 
 The skirt doesn't have to go all the way round. **Skirt** sets where you start: **All

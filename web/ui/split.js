@@ -13,6 +13,8 @@ import { t } from './i18n.js';
  * are kept on the PART, so they stay on their stretch of wall when the cut moves along it
  * or the part is turned.
  *
+ * One piece: the cut takes off only the piece clicked, `pick`, also kept on the part.
+ *
  * The geometry is worked out in a Worker (splitworker.js). While the brush is down nothing
  * is: the stroke is only coloured onto the skirt already showing, and drawn for real after.
  *
@@ -47,6 +49,8 @@ let tool = 'cut', using = 'brush';      // what a click does: 'cut', 'out', 'bac
 // in the part's frame, `dir` the cut's axis there
 let masks = [];
 let bare = false;           // start from no skirt, and brush it on
+let one = false, pick = null;           // cut off one piece only: the one at this point, on the part
+let area = null;            // where that is, as the last preview found
 let stroke = null;          // { id, mask, orbit } while the brush is down
 let closed = false;         // the part is a closed solid, as the last preview found
 let drawing = false, again = false;     // a preview is being worked out; another is wanted after it
@@ -246,12 +250,16 @@ async function preview(recentre = false) {
   }
   const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
   show.quaternion.copy(upright()).invert();
-  sheet.position.set(mid.x, mid.y, cut + o.gap / 2);
-  sheet.scale.set(size.x + 12, size.y + 12, 1);
+  const spread = () => {
+    const [x0, y0, x1, y1] = one && area ? area : [box.min.x, box.min.y, box.max.x, box.max.y];
+    sheet.position.set((x0 + x1) / 2, (y0 + y1) / 2, cut + o.gap / 2);
+    sheet.scale.set(x1 - x0 + 12, y1 - y0 + 12, 1);
+  };
+  spread();
   show.visible = true;
   requestRender();
-  const tall = [cut - box.min.z, box.max.z - cut - o.gap];
-  say('split-sizes', t('Halves {a} and {b} mm tall', { a: (tall[0] + o.height).toFixed(1), b: tall[1].toFixed(1) }));
+  const heights = (a, b) => say('split-sizes', t('Halves {a} and {b} mm tall', { a: a.toFixed(1), b: b.toFixed(1) }));
+  if (!one) heights(cut - box.min.z + o.height, box.max.z - cut - o.gap);
 
   // one at a time: what changes meanwhile is drawn after, from how it stands then
   if (drawing) { again = true; return; }
@@ -260,7 +268,7 @@ async function preview(recentre = false) {
   let r;
   // a dense part takes seconds to take in the first time
   const slow = sentFor !== geometry && setTimeout(() => say('split-msg', t('Working it out…')), 300);
-  try { r = await cutPart(turn, cut, { ...o, side, flush, bare, masks: maskOpts(turn, cut, o.gap), preview: true }); }
+  try { r = await cutPart(turn, cut, { ...o, side, flush, bare, piece: pieceAt(turn), masks: maskOpts(turn, cut, o.gap), preview: true }); }
   catch (e) {
     if (e.message !== CLOSED) { console.error('split:', e); r = { why: 'failed' }; }
   }
@@ -271,6 +279,13 @@ async function preview(recentre = false) {
   // one a step behind still shows, so a slider drags the skirt along; not turned another way
   if (!r || way !== axis + flip) return;
   closed = !r.open;
+  area = r.area ?? null;
+  if (one) {
+    spread();
+    if (r.tall) heights(...r.tall); else say('split-sizes', '');
+  }
+  const unpicked = one && !pick && r.pieces > 1;      // which one?
+  if (unpicked) r.skirt = r.gone = null;
   skirt.geometry.dispose();
   skirt.geometry = through.geometry = new THREE.BufferGeometry();
   skirt.visible = through.visible = !!r.skirt;
@@ -285,23 +300,41 @@ async function preview(recentre = false) {
   const across = Math.max(size.x, size.y) + 12;
   frame.value.set(mid.x - across / 2, mid.y - across / 2, across);
   repaint(got, turn);
-  el('split-go').disabled = r.open || !!r.why;
+  el('split-go').disabled = r.open || !!r.why || unpicked;
   const u = geometry.userData;
   say('split-msg', r.open ? t('This part isn’t a closed solid, so it can’t be split. Repair the mesh first.')
     : r.why === 'miss' ? t('The cut misses the part. Move it.')
       : r.why ? t('Couldn’t split there. Try moving the cut a little.')
+        : unpicked ? t('Click the piece to cut off.')
         : r.none === 'solid' ? t('The part isn’t hollow at this cut, so there’s no inside for a skirt. The halves will meet flat.')
           : r.none === 'narrow' ? t('The hollow is too narrow here for a skirt inside it. The halves will meet flat.')
             : r.none === 'masked' ? (bare && !masks.length ? t('No skirt yet. Pick Add skirt and brush it on where you want it.')
               : t('The skirt is left out everywhere. The halves will meet flat.'))
               : r.kept === 0 ? t('No room for a skirt here: the other half is wider than the cut. The halves will meet flat.')
           : r.kept < 0.9 ? t('The skirt is thinner, or left out, where the other half gets wider past the cut.')
+            : !one && r.pieces > 1 ? t('The cut goes through {n} separate pieces. Pick One piece to cut off just one.', { n: r.pieces })
             : r.inner ? t('Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.')
               : u.slicer || u.colors ? t('Colours and slicer settings from the file don’t carry over to the halves.') : '');
   requestRender();
 }
 
 // ------------------------------------------------------ clicks on the part
+
+/** The piece picked, seen from above the cut, as split.js wants it. */
+function pieceAt(turn) {
+  if (!one || !pick) return null;
+  const p = pick.clone().applyMatrix4(turn);
+  return [p.x, p.y];
+}
+
+/** Is flat face `f` a top, with nothing standing on it? `dir` is up. */
+function isTop(f, dir) {
+  const { start, nbr } = faceAdjacency(topology), src = part.geometry.getAttribute('position').array;
+  const side = flatSide(f), own = new Set(side), p = new THREE.Vector3();
+  const high = (g) => Math.max(...[0, 1, 2].map((k) => p.fromArray(src, g * 9 + k * 3).applyMatrix4(part.matrixWorld).dot(dir)));
+  const level = high(f);
+  return side.every((g) => nbr.slice(start[g], start[g + 1]).every((h) => own.has(h) || high(h) < level + 0.01));
+}
 
 /** The part's split panel is open: clicks on the part are its own (app.js). */
 export const splitActive = () => open && !layActive();
@@ -312,6 +345,10 @@ function aimed(hit) {
   const dir = AXES[axis], n = new THREE.Vector3().fromArray(topology.nrm, hit.faceIndex * 3).applyQuaternion(part.quaternion);
   const square = n.dot(dir), box = stood;
   const pos = hit.point.dot(dir), low = flip ? -box.max.z : box.min.z, v = pos - low;
+  // the top of a piece picks it: the cut stays where it is if that is under it, or comes down
+  if (one && square >= SQUARE && isTop(hit.faceIndex, dir)) {
+    return at < v - EDGE ? { at, flush, flip } : { at: Math.max(EDGE, v - 2), flush: false, flip };
+  }
   if (Math.abs(square) < SQUARE) return { at: v, flush: false, flip };
   // flush: the half the face belongs to carries the skirt, which then stands on it
   if (v < EDGE || v > span - EDGE) return { at: null };
@@ -486,7 +523,7 @@ export function splitUndo() {
 
 /** The buttons and hint for the tool in hand. */
 function syncTools() {
-  for (const [id, key, v] of [['split-tool', 'tool', tool], ['split-with', 'with', using], ['split-bare', 'bare', bare ? '1' : '0']]) {
+  for (const [id, key, v] of [['split-tool', 'tool', tool], ['split-with', 'with', using], ['split-bare', 'bare', bare ? '1' : '0'], ['split-one', 'one', one ? '1' : '0']]) {
     for (const b of el(id).children) {
       b.classList.toggle('primary', b.dataset[key] === v);
       b.setAttribute('aria-pressed', String(b.dataset[key] === v));
@@ -523,6 +560,11 @@ export function splitHover(ev) {
   if (aim.visible) {
     aim.position.copy(sheet.position).setZ(flip ? stood.max.z - a.at : stood.min.z + a.at);
     aim.scale.copy(sheet.scale);
+    if (one) {         // it may be about another piece than the one the sheet is on
+      const p = hit.point.clone().applyQuaternion(upright());
+      aim.position.set(p.x, p.y, aim.position.z);
+      aim.scale.set(16, 16, 1);
+    }
     aim.material.opacity = a.flush ? 0.5 : 0.25;       // it has found a face
   }
   requestRender();
@@ -543,6 +585,7 @@ export function splitClick(ev) {
   const a = aimed(hit);
   if (a.at == null) { say('split-msg', t('That face is the end of the part, so there’s nothing to cut off there.')); return; }
   ({ at, flush, flip } = a);
+  if (one) pick = part.worldToLocal(hit.point.clone());
   splitLeave();
   preview();
 }
@@ -574,6 +617,8 @@ function setOpen(on) {
     side = bare ? 'both' : 'outside';
     tool = 'cut';
     masks = [];
+    one = false;
+    pick = area = null;
     syncTools();
     say('split-msg', '');
     el('split-go').disabled = true;
@@ -603,15 +648,18 @@ async function split() {
   const o = sizes(), { turn, cut } = stance(), geometry = part.geometry;
   const mine = ++asked;
   let r;
-  try { r = await cutPart(turn, cut, { ...o, side, flush, bare, masks: maskOpts(turn, cut, o.gap) }); }
+  try { r = await cutPart(turn, cut, { ...o, side, flush, bare, piece: pieceAt(turn), masks: maskOpts(turn, cut, o.gap) }); }
   catch (e) { console.error('split:', e); r = { why: 'failed' }; }
   if (mine !== asked || part?.geometry !== geometry || isBusy()) return;
   if (r.why) { say('split-msg', t('Couldn’t split there. Try moving the cut a little.')); return; }
   const dot = partName.lastIndexOf('.'), stem = dot > 0 ? partName.slice(0, dot) : partName;
+  const names = { lower: ['piece', 'rest'], upper: ['rest', 'piece'] }[r.cutOff] ?? ['lower', 'upper'];
+  // the rest of the part may reach past the cut: it can't stand on it, so it goes the other way up
+  if (r.cutOff === 'lower') for (let i = 0; i < r.upper.length; i += 3) { r.upper[i + 1] *= -1; r.upper[i + 2] *= -1; }
   setOpen(false);
   splitLive([
-    { geometry: geometryOf(r.lower), name: `${stem}-lower.stl` },
-    { geometry: geometryOf(r.upper), name: `${stem}-upper.stl` },
+    { geometry: geometryOf(r.lower), name: `${stem}-${names[0]}.stl` },
+    { geometry: geometryOf(r.upper), name: `${stem}-${names[1]}.stl` },
   ]);
 }
 
@@ -644,6 +692,14 @@ for (const id of Object.values(FIELDS)) {
     const o = sizes();
     for (const [k, f] of Object.entries(FIELDS)) el(f).value = o[k];
     keepSizes();
+    preview();
+  });
+}
+for (const b of el('split-one').children) {
+  b.addEventListener('click', () => {
+    one = b.dataset.one === '1';
+    pick = area = null;
+    if (one) setTool('cut'); else syncTools();       // the next click picks it
     preview();
   });
 }

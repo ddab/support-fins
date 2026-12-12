@@ -270,6 +270,11 @@
     <input type="range" id="split-at" min="0" max="1000" step="1" value="500" aria-label="Where the cut is">
     <span class="split-num"><input type="number" id="split-mm" min="0" step="0.1" aria-label="Where the cut is, in mm"> <span class="mut">mm</span></span>
   </div>
+  <div class="fld row" data-i18n-title title="Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.">
+    <span data-i18n="Cut off">Cut off</span>
+    <span class="seg" id="split-one" role="group" aria-label="Cut off"><button type="button" class="btn sm" data-one="0" data-i18n="Everything">Everything</button><button
+      type="button" class="btn sm" data-one="1" data-i18n="One piece">One piece</button></span>
+  </div>
   <p class="mut" data-i18n="Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.">Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.</p>
   <div class="fld row" data-i18n-title title="Which half carries the skirt. Each half is laid on the plate so its skirt points up and prints without support.">
     <span data-i18n="Skirt on">Skirt on</span>
