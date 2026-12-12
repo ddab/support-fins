@@ -702,4 +702,10 @@ export default {
   "Click a flat side of the part to put skirt on all of it.": "Clique num lado plano da peça para pôr saia nele todo.",
   "Working it out…": "Calculando…",
   "Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.": "Fora ignora paredes e furos fechados dentro da peça. Escolha Ambos para dar saia a eles também.",
+  "Cut off": "Cortar fora",
+  "Everything": "Tudo",
+  "One piece": "Uma peça",
+  "Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.": "Tudo: o corte atravessa a peça inteira. Uma peça: só sai o pedaço em que clicar, e o que está ao lado fica inteiro.",
+  "Click the piece to cut off.": "Clique no pedaço a cortar.",
+  "The cut goes through {n} separate pieces. Pick One piece to cut off just one.": "O corte atravessa {n} pedaços separados. Escolha Uma peça para cortar só um.",
 };

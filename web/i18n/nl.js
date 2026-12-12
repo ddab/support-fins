@@ -613,4 +613,10 @@ export default {
   "Click a flat side of the part to put skirt on all of it.": "Klik op een vlakke kant van het onderdeel om daar overal een rand te zetten.",
   "Working it out…": "Bezig met berekenen…",
   "Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.": "Buiten slaat wanden en gaten over die binnen in het onderdeel zijn ingesloten. Kies Beide om ook die een rand te geven.",
+  "Cut off": "Afsnijden",
+  "Everything": "Alles",
+  "One piece": "Eén stuk",
+  "Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.": "Alles: de snede gaat dwars door het hele onderdeel. Eén stuk: alleen het aangeklikte stuk gaat eraf, alles ernaast blijft heel.",
+  "Click the piece to cut off.": "Klik op het stuk dat eraf moet.",
+  "The cut goes through {n} separate pieces. Pick One piece to cut off just one.": "De snede gaat door {n} losse stukken. Kies Eén stuk om er maar één af te snijden.",
 };

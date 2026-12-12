@@ -617,4 +617,10 @@ export default {
   "Click a flat side of the part to take the skirt off all of it.": "انقر جانبًا مستويًا من القطعة لإزالة الحافة منه بالكامل.",
   "Click a flat side of the part to put skirt on all of it.": "انقر جانبًا مستويًا من القطعة لوضع الحافة عليه بالكامل.",
   "Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.": "الخارج يتخطى الجدران والثقوب المغلقة داخل القطعة. اختر كلاهما لتحصل هي أيضًا على حافة.",
+  "Cut off": "قصّ",
+  "Everything": "الكل",
+  "One piece": "جزء واحد",
+  "Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.": "الكل: يمر القطع عبر القطعة كلها. جزء واحد: يُفصل الجزء الذي تنقره فقط، ويبقى ما بجانبه كاملًا.",
+  "Click the piece to cut off.": "انقر الجزء المراد قصّه.",
+  "The cut goes through {n} separate pieces. Pick One piece to cut off just one.": "يمر القطع عبر {n} أجزاء منفصلة. اختر جزء واحد لقصّ واحد فقط.",
 };

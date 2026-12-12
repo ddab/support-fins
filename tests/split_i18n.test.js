@@ -5,6 +5,8 @@ import { assert } from 'jsr:@std/assert';
 
 const KEYS = {
   'web/ui/split.js': [
+    'Click the piece to cut off.',
+    'The cut goes through {n} separate pieces. Pick One piece to cut off just one.',
     'Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.',
     'Working it out…',
     'No skirt yet. Pick Add skirt and brush it on where you want it.',
@@ -29,6 +31,10 @@ const KEYS = {
     'Split {name} in two',
   ],
   'web/index.html': [
+    'Cut off',
+    'Everything',
+    'One piece',
+    'Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.',
     'Place cut: a click moves the cut. Add: put skirt where you brush or click. Remove: take it off there.',
     'Add skirt',
     'Remove',

@@ -725,4 +725,10 @@ export default {
   "Click a flat side of the part to take the skirt off all of it.": "点击零件的一个平面侧，可移除整侧裙边。",
   "Click a flat side of the part to put skirt on all of it.": "点击零件的一个平面侧，可为整侧加裙边。",
   "Outside skips walls and holes closed off inside the part. Pick Both to give them skirt too.": "“外侧”会跳过零件内部封闭的壁和孔。选择“两侧”也可为它们加裙边。",
+  "Cut off": "切下",
+  "Everything": "全部",
+  "One piece": "一块",
+  "Everything: the cut goes right across the part. One piece: only the piece you click comes off, and anything beside it stays whole.": "全部：切面贯穿整个零件。一块：只切下您点击的那一块，旁边的部分保持完整。",
+  "Click the piece to cut off.": "点击要切下的那一块。",
+  "The cut goes through {n} separate pieces. Pick One piece to cut off just one.": "切面穿过 {n} 个独立的部分。选择“一块”可只切下其中一个。",
 };
