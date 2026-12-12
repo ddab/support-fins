@@ -38,12 +38,16 @@ const KEYS = {
     'Gussets off an upright side of the part: under an overhang no wall reached, and instead of a wall at least 3 times as tall as the gussets that hold the same overhang. Their tines mark the side.',
     "Hoops round the edge of an overhang with a hole in it, or where a gusset can't stand: tined to the side at both ends, the middle left open.",
   ],
+  'web/gussetclicks.js': [
+    'it needs a side to come off — click a side of the part under this overhang',
+  ],
   'web/ui/walls.js': [
-    'Click a side of the part under an overhang, then the point on the overhang the gusset should reach out to. It runs square off the side, its underside climbing at {angle}° so nothing under it touches the plate. Backspace takes back the side; Esc or right-click cancels.',
+    'start a gusset on the overhang it should hold, or on a side of the part under it',
+    'Click the point on the overhang to hold, then the side of the part the gusset should come off: it lines up with that point. Or click the side first, then how far out to reach. It runs square off the side, its underside climbing at {angle}° so nothing under it touches the plate. Backspace takes back the first click; Esc or right-click cancels.',
     'can’t place this gusset: {reason}',
     'couldn’t start a gusset there: {reason}',
     'gusset {mm}mm out from the side',
-    'Click a side of the part under an overhang, then the overhang. The hoop follows the overhang’s edge out and round back to the side, leaving the middle open, its underside climbing at {angle}° from both ends. Backspace takes back the side; Esc or right-click cancels.',
+    'Click a side of the part and the overhang above it, in either order. The hoop follows the overhang’s edge out and round back to the side, leaving the middle open, its underside climbing at {angle}° from both ends. Backspace takes back the first click; Esc or right-click cancels.',
     'hoop {mm}mm round the edge',
     '{n} side tine',
     '{n} side tines',
