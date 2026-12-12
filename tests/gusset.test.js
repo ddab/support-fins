@@ -4,7 +4,7 @@
 // only with Tines on, keeps its underside at least 45 deg, and refuses a start that
 // isn't a side and a reach past its limits.
 
-import { WEB, block, buildTopology, loadModel, analyze, isClosed, insideCount, assert, assertClose } from './_util.js';
+import { WEB, block, buildTopology, loadModel, analyze, isClosed, insideCount, insidePart, assert, assertClose } from './_util.js';
 
 const { gussetAt, gussetDir, GUSSET } = await import(`${WEB}gusset.js`);
 const { boxGrid } = await import(`${WEB}fins/fill.js`);
@@ -249,10 +249,12 @@ function lWith(...box) {
 }
 const triples = (flat) => { const o = []; for (let i = 0; i < flat.length; i += 3) o.push([flat[i], flat[i + 1], flat[i + 2]]); return o; };
 
-Deno.test('gusset: a rib thinner than the station pitch, between two stations, refuses it', () => {
+Deno.test('gusset: a rib thinner than the station pitch, between two stations, is notched round, never built through', () => {
   // where the stations fall on the plain L, then a 0.25 mm rib hanging 4 mm off the arm
   // across the fin, halfway between the 4th and 5th: no station is near enough to see
-  // it, only the swept body's own triangles (solidClearance)
+  // it, only the swept body's own triangles (solidClearance) -- the straight fin is
+  // refused, and the traced one steps its top down under the rib, the gap clear of it
+  // on all sides, and back up to the arm beyond (a notch)
   const { r: plain } = build();
   assert(plain.ok, plain.reason);
   const x = (plain.top[3][0] + plain.top[4][0]) / 2;
@@ -260,7 +262,17 @@ Deno.test('gusset: a rib thinner than the station pitch, between two stations, r
   const topo = lWith(x - 0.125, x + 0.125, 7, 13, 26, 30);
   const side = faceAt(topo, 5, 1);
   const r = gussetAt([5, 10, 20], [15, 10, 30], side, topo.pos, { topo, rot: IDENTITY, offset: OFF });
-  assert(!r.ok && /runs into the part/.test(r.reason), `built through the rib: ${r.reason ?? 'ok'}`);
+  assert(r.ok && r.traced, `not notched: ${r.reason ?? 'the straight fin built'}`);
+  // (only the notch walls' side tines bite into it, a hair past its faces, as the inner
+  // edge's do into the upright: nothing else of the fin is inside it)
+  const inRib = body(r.tris).filter((v) => insidePart(topo, IDENTITY, OFF, v[0], v[1], v[2]));
+  assert(inRib.every((v) => Math.abs(v[0] - x) < 0.125 + 0.5 && v[2] > 26 - 1e-6),
+         `the body went into the rib: ${inRib.length} vertices, ${inRib.filter((v) => !(Math.abs(v[0] - x) < 0.625)).length} away from its faces`);
+  assert(r.sideTines > 7, `${r.sideTines} side tines: none on the notch walls`);
+  // (under the rib and its gap either side: the notch walls stand right at the gap)
+  const under = r.top.filter((p) => Math.abs(p[0] - x) < 0.125 + PROP.sideClear - 0.02);
+  assert(under.length && under.every((p) => p[2] <= 26 + 1e-6), `a top over the rib's bottom: ${under.map((p) => p[2].toFixed(2))}`);
+  assert(r.top.some((p) => p[0] > x + 1 && p[2] > 29), 'the fin doesn’t reach back up to the arm past the rib');
 });
 
 Deno.test('gusset: a lip at the far end trims the reach, not the side; one it runs under it passes under', () => {

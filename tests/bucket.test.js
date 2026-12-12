@@ -86,14 +86,23 @@ Deno.test('bucket: the boss half way up the tube — Gusset under its flange, a 
   assert(!why, why);
   for (const w of r.walls) assert(Math.abs(w.b[2] - at(flange)) < 3, `a gusset reaching to ${w.b[2].toFixed(1)} mm`);
   // the narrow groove roof above it: Auto calls it a small hole and leaves it bare, but
-  // it was clicked, so a wall goes in -- and no gusset, with no side under it to stand on
+  // it was clicked, so a wall goes in -- and a gusset only as a traced one: no upright
+  // side under it, but the groove's floor leans up under the roof, and a short fin
+  // stands on it (gusset.js tracedGusset)
   const groove = res.regions.find((g) => Math.abs(at(g) - 74.7) < 0.5);
   const l = bucketFill(topo, res, UP, groove.faces[0], 'line', OPTS);
   assert(l.ok && l.walls.length >= 1, `the groove: ${l.why}`);
   why = standsAgain(topo, res, UP, l);
   assert(!why, why);
   const g = bucketFill(topo, res, UP, groove.faces[0], 'gusset', OPTS);
-  assert(!g.ok && /upright side/.test(g.why), 'a gusset with no side under it');
+  assert(g.ok && g.walls.length >= 1, `the groove: ${g.why}`);
+  why = standsAgain(topo, res, UP, g);
+  assert(!why, why);
+  const tris = seatedPartTris(topo, UP, res.offset);
+  for (const w of g.walls) {
+    const s = gussetAt(w.a, w.b, w.n, tris, { topo, rot: UP, offset: res.offset });
+    assert(s.traced, 'a groove gusset off an upright side');
+  }
 });
 
 Deno.test('bucket: the tab with a hole — Hoop goes round it, Line finds no wall', () => {
