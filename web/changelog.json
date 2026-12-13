@@ -177,6 +177,11 @@
       "date": "2026-12-12",
       "check": "easy",
       "text": "Split, in the top bar, cuts a part in two to glue back together, or just one piece off it. One half gets a thin skirt, outside or inside, that lines the other up while the glue sets. Brush it on or off where you like."
+    },
+    {
+      "date": "2026-12-13",
+      "check": "easy",
+      "text": "Split gives every loose piece its own model. Cut the top off an enclosure with things hanging from it and each one stands on the plate by itself, instead of all of them floating together in one file."
     }
   ]
 }

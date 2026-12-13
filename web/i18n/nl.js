@@ -580,6 +580,7 @@ export default {
   "The skirt is thinner, or left out, where the other half gets wider past the cut.": "De rand is dunner of ontbreekt waar de andere helft voorbij de snede breder wordt.",
   "Colours and slicer settings from the file don’t carry over to the halves.": "Kleuren en slicerinstellingen uit het bestand gaan niet mee naar de helften.",
   "Split {name} in two": "{name} in tweeën gesplitst",
+  "Split {name} into {n} pieces": "{name} in {n} stukken gesplitst",
   "Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.": "Snijdt het onderdeel in tweeën om weer aan elkaar te lijmen. Eén helft krijgt een dunne rand die de andere uitlijnt.",
   "Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.": "Of klik op het onderdeel: op een vlak haaks op de snijrichting komt de snede gelijk met dat vlak, ergens anders op de laag waar je klikt.",
   "Skirt on": "Rand op",

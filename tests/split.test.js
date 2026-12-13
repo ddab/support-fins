@@ -290,6 +290,26 @@ Deno.test('split: one piece, the skirt on it -- held off the rest of the part', 
   assertClose(await shared(c.lower, c.upper), 0, 1e-3, 'the skirt runs into the piece beside it');
 });
 
+Deno.test('split: what the cut leaves loose comes back piece by piece, a hollow staying in its own', async () => {
+  // a lid with a tub under it, and in the tub a post and a box with a space closed off inside
+  const lid = await shape(({ Manifold: M }) => {
+    const cube = (s, at) => M.cube(s).translate(at);
+    return cube([100, 60, 40], [0, 0, 0]).subtract(cube([96, 56, 36], [2, 2, 2]))
+      .add(cube([10, 10, 30], [10, 10, 9])).add(cube([30, 30, 30], [50, 10, 9])).subtract(cube([20, 20, 10], [55, 15, 20]));
+  });
+  for (const opts of [{}, { skirt: false }]) {
+    const r = await split(lid, 37, opts), { lower, upper } = r.loose;
+    assert(lower.length === 3 && upper.length === 1, `${lower.length} and ${upper.length} pieces`);
+    assertClose(lower.reduce((v, p) => v + volume(p), 0), volume(r.lower), 0.5, 'some of it went missing');
+    assertClose(box(lower[0]).lo[2], 0, 1e-3, 'the tub is not first');
+    assertClose(box(lower[1]).lo[2], 9, 1e-3, 'the box');
+    for (const p of lower) assert(await solidOf(p), 'a piece is not a closed solid');
+    assertClose(volume(lower[1]), 30 * 30 * 28 - 20 * 20 * 10, opts.skirt === false ? 1 : 200, 'the space in the box');
+  }
+  const one = await split(lid, 5);
+  assert(one.loose.lower.length === 1 && one.loose.upper.length === 1, 'nothing came loose here');
+});
+
 // --- areas the skirt is left out of ----------------------------------------
 
 /** Volume of `p` in the box lo..hi. */

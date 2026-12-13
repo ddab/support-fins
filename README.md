@@ -405,7 +405,9 @@ in the top bar, cuts it in two and adds a seam for the glue:
    without moving the cut, unless the cut is above it.
 3. Click **Split part**. The halves stand side by side on the plate as two models, each
    on its own to turn, support and export. **Undo** in the message at the bottom (there
-   for a minute) brings the whole part back.
+   for a minute) brings the whole part back. Where the cut takes off what held several
+   things together, as with the top off an enclosure whose insides hang from it, each loose
+   piece is a model of its own.
 
 ![An enclosure about to be split across Z: the orange sheet is the cut, the orange line round it the skirt, and the Split part panel is on the right](docs/images/split-app.png)
 

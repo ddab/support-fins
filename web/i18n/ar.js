@@ -584,6 +584,7 @@ export default {
   "The skirt is thinner, or left out, where the other half gets wider past the cut.": "تكون الحافة أرفع، أو تُحذف، حيث يتسع النصف الآخر بعد القص.",
   "Colours and slicer settings from the file don’t carry over to the halves.": "لا تنتقل الألوان وإعدادات برنامج التقطيع من الملف إلى النصفين.",
   "Split {name} in two": "قُسم {name} إلى نصفين",
+  "Split {name} into {n} pieces": "قُسم {name} إلى {n} قطع",
   "Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.": "يقص القطعة إلى نصفين ليُلصقا من جديد. يحصل أحدهما على حافة رفيعة تحاذي الآخر.",
   "Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.": "أو انقر القطعة: النقر على وجه مستوٍ موازٍ للقص يجعله بمستوى ذلك الوجه، وفي أي مكان آخر عند الطبقة التي تنقرها.",
   "Skirt on": "الحافة على",
