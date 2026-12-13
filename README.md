@@ -405,7 +405,9 @@ in the top bar, cuts it in two and adds a seam for the glue:
    without moving the cut, unless the cut is above it.
 3. Click **Split part**. The halves stand side by side on the plate as two models, each
    on its own to turn, support and export. **Undo** in the message at the bottom (there
-   for a minute) brings the whole part back.
+   for a minute) brings the whole part back. Where the cut takes off what held several
+   things together, as with the top off an enclosure whose insides hang from it, each loose
+   piece is a model of its own.
 
 ![An enclosure about to be split across Z: the orange sheet is the cut, the orange line round it the skirt, and the Split part panel is on the right](docs/images/split-app.png)
 
@@ -420,8 +422,11 @@ halves are laid with the cut level and the skirt pointing up, so it prints witho
 **Skirt on** picks the half that carries it: bottom or top, left or right, front or back.
 **Skirt side** puts it round the **outside**; **inside**, lining the hollow so the outside
 stays clean; or **both**. Outside goes all round each of several things standing side by
-side, and follows walls set back behind a gap that opens to the outside, but not walls and holes closed off in the middle of the part: pick **both** for
-those.
+side, and round anything inside the part that the cut makes a piece of its own, such as a
+bowl hanging in an enclosure. It follows walls set back behind a gap that opens to the
+outside, but not walls and holes closed off in the middle of the part: pick **both** for
+those. The skirt needs its own height of wall above the cut: closer than that under a lid,
+it is left out where it would run into it.
 
 The skirt doesn't have to go all the way round. **Skirt** sets where you start: **All
 round**, or **Brush on**, with none until you put it there (on any wall: it sets **Skirt

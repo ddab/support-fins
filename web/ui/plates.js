@@ -172,8 +172,8 @@ function removeModel() {
   trashed([m], plate, active, removedText([m]));
 }
 
-/** Split (ui/split.js): the live model goes and its `halves` ({ geometry, name }) stand
- *  in its place, the first one live; Undo swaps them back. */
+/** Split (ui/split.js): the live model goes and its `halves` ({ geometry, name }, more than
+ *  two when the cut leaves pieces loose) stand in its place, the first one live; Undo swaps them back. */
 export function splitLive(halves) {
   if (busy || !part) return;
   const plate = plates[active], name = partName, alone = plate.models.length === 1;
@@ -187,7 +187,7 @@ export function splitLive(halves) {
   });
   select(plate.models.indexOf(made[0]));
   render();
-  trashed([m], plate, active, t('Split {name} in two', { name }), null, made);
+  trashed([m], plate, active, made.length > 2 ? t('Split {name} into {n} pieces', { name, n: made.length }) : t('Split {name} in two', { name }), null, made);
 }
 
 function deletePlate(i) {

@@ -231,10 +231,11 @@ Deno.test('split: outside follows walls set back behind a gap, not just the oute
   const q = await shape(({ Manifold: M }) => M.cube([60, 60, 20]).subtract(M.cube([54, 60, 20]).translate([3, 3, 3]))
     .add(M.cylinder(20, 12, 12, 64).translate([30, 30, 0])).add(M.cube([3, 8, 20]).translate([10, 45, 0])));
   assert(await inBox((await split(q, 10)).lower, [42.01, 28, 10.1], [43, 32, 10.6]) > 0.5, 'no skirt on a free-standing wall');
-  // closed all round, it takes Both, and the preview says so
-  const tray = await shape(({ Manifold: M }) => M.cube([60, 60, 20]).subtract(M.cube([54, 54, 20]).translate([3, 3, 3])).add(M.cylinder(20, 12, 12, 64).translate([30, 30, 0])));
-  assert((await split(tray, 10, { preview: true })).inner === true, 'the bare middle wall not told');
-  assert(await inBox((await split(tray, 10, { side: 'both' })).lower, [42.01, 28, 10.1], [43, 32, 10.6]) > 0.5, 'Both missed the middle');
+  // closed all round and held at both ends it takes Both, and the preview says so
+  const shut = await shape(({ Manifold: M }) => M.cube([60, 60, 20]).subtract(M.cube([54, 54, 14]).translate([3, 3, 3])).add(M.cylinder(20, 12, 12, 64).translate([30, 30, 0])));
+  assert((await split(shut, 10, { preview: true })).inner === true, 'the bare middle wall not told');
+  assertClose(await inBox((await split(shut, 10)).lower, [42.01, 28, 10.1], [43, 32, 10.6]), 0, 1e-3, 'skirt inside a closed box');
+  assert(await inBox((await split(shut, 10, { side: 'both' })).lower, [42.01, 28, 10.1], [43, 32, 10.6]) > 0.5, 'Both missed the middle');
   assert((await split(await shape(({ Manifold: M }) => M.cylinder(30, 10, 10, 64).subtract(M.cylinder(30, 8, 8, 64))), 15, { preview: true })).inner === false, 'a plain tube nagged about');
   // a box cut lengthwise is two walls: what is between them is still its inside
   const b = await shape(({ Manifold: M }) => M.cube([40, 20, 30]).subtract(M.cube([34, 20, 24]).translate([3, 0, 3])));
@@ -288,6 +289,45 @@ Deno.test('split: one piece, the skirt on it -- held off the rest of the part', 
   const c = await split(close, -12, { piece: [6, -6] }, flip);
   assertClose(box(c.lower).lo[0], 4.3, 0.02, 'no skirt on the free side');
   assertClose(await shared(c.lower, c.upper), 0, 1e-3, 'the skirt runs into the piece beside it');
+});
+
+Deno.test('split: outside goes round what stands in the part but is a piece of its own once cut', async () => {
+  // a tub with a drum in it, and a post 1 mm off the tub's wall
+  const inside = (M) => [M.cylinder(30, 12, 12, 64).subtract(M.cylinder(30, 10, 10, 64)).translate([30, 30, 0]), M.cube([5, 10, 30]).translate([51, 25, 0])];
+  const tub = (M) => M.cube([60, 60, 30]).subtract(M.cube([54, 54, 40]).translate([3, 3, 3]));
+  const add = (a, list) => list.reduce((m, x) => m.add(x), a);
+  const stood = await shape(({ Manifold: M }) => add(tub(M), inside(M)));       // on its floor
+  const hung = await shape(({ Manifold: M }) => add(tub(M).add(M.cube([60, 60, 3]).translate([0, 0, 30])), inside(M).map((m) => m.subtract(M.cube([60, 60, 8])))));       // from its lid
+  for (const [name, p, n] of [['stood', stood, [1, 3]], ['hung', hung, [3, 1]]]) {
+    const r = await split(p, 25);
+    assert(r.loose.lower.length === n[0] && r.loose.upper.length === n[1], `${name}: ${r.loose.lower.length} and ${r.loose.upper.length} pieces`);
+    assert(await inBox(r.lower, [42.01, 28, 25.1], [43, 32, 25.6]) > 0.5, `${name}: no skirt on the drum`);
+    assert(await inBox(r.lower, [50, 26, 25.1], [50.99, 34, 25.6]) > 1, `${name}: no skirt on the post`);
+    assertClose(await inBox(r.lower, [23, 23, 25.1], [37, 37, 26]), 0, 1e-3, `${name}: skirt in the drum`);
+    assertClose(await inBox(r.lower, [3.01, 3.01, 25.1], [17, 56.9, 26]), 0, 1e-3, `${name}: skirt inside the tub`);
+    assert((await split(p, 25, { preview: true })).inner === false, `${name}: nagged about`);
+    await fits(r, SPLIT.height);
+  }
+});
+
+Deno.test('split: what the cut leaves loose comes back piece by piece, a hollow staying in its own', async () => {
+  // a lid with a tub under it, and in the tub a post and a box with a space closed off inside
+  const lid = await shape(({ Manifold: M }) => {
+    const cube = (s, at) => M.cube(s).translate(at);
+    return cube([100, 60, 40], [0, 0, 0]).subtract(cube([96, 56, 36], [2, 2, 2]))
+      .add(cube([10, 10, 30], [10, 10, 9])).add(cube([30, 30, 30], [50, 10, 9])).subtract(cube([20, 20, 10], [55, 15, 20]));
+  });
+  for (const opts of [{}, { skirt: false }]) {
+    const r = await split(lid, 37, opts), { lower, upper } = r.loose;
+    assert(lower.length === 3 && upper.length === 1, `${lower.length} and ${upper.length} pieces`);
+    assertClose(lower.reduce((v, p) => v + volume(p), 0), volume(r.lower), 0.5, 'some of it went missing');
+    assertClose(box(lower[0]).lo[2], 0, 1e-3, 'the tub is not first');
+    assertClose(box(lower[1]).lo[2], 9, 1e-3, 'the box');
+    for (const p of lower) assert(await solidOf(p), 'a piece is not a closed solid');
+    assertClose(volume(lower[1]), 30 * 30 * 28 - 20 * 20 * 10, opts.skirt === false ? 1 : 200, 'the space in the box');
+  }
+  const one = await split(lid, 5);
+  assert(one.loose.lower.length === 1 && one.loose.upper.length === 1, 'nothing came loose here');
 });
 
 // --- areas the skirt is left out of ----------------------------------------

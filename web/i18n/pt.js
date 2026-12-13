@@ -669,6 +669,7 @@ export default {
   "The skirt is thinner, or left out, where the other half gets wider past the cut.": "A saia fica mais fina, ou some, onde a outra metade alarga depois do corte.",
   "Colours and slicer settings from the file don’t carry over to the halves.": "As cores e configurações do fatiador do arquivo não passam para as metades.",
   "Split {name} in two": "{name} dividida em duas",
+  "Split {name} into {n} pieces": "{name} dividida em {n} partes",
   "Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.": "Corta a peça em duas para colar de novo. Uma metade ganha uma saia fina que alinha a outra.",
   "Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.": "Ou clique na peça: numa face plana paralela ao corte, ele fica rente a ela; em qualquer outro lugar, na camada clicada.",
   "Skirt on": "Saia em",

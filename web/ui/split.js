@@ -18,6 +18,8 @@ import { t } from './i18n.js';
  * The geometry is worked out in a Worker (splitworker.js). While the brush is down nothing
  * is: the stroke is only coloured onto the skirt already showing, and drawn for real after.
  *
+ * A half the cut leaves in several loose pieces comes back as that many models.
+ *
  * The halves come back stood on the cut, the skirt pointing up, whichever way the cut
  * ran: that is how the skirt prints without support.
  */
@@ -655,12 +657,11 @@ async function split() {
   const dot = partName.lastIndexOf('.'), stem = dot > 0 ? partName.slice(0, dot) : partName;
   const names = { lower: ['piece', 'rest'], upper: ['rest', 'piece'] }[r.cutOff] ?? ['lower', 'upper'];
   // the rest of the part may reach past the cut: it can't stand on it, so it goes the other way up
-  if (r.cutOff === 'lower') for (let i = 0; i < r.upper.length; i += 3) { r.upper[i + 1] *= -1; r.upper[i + 2] *= -1; }
+  if (r.cutOff === 'lower') for (const p of r.loose.upper) for (let i = 0; i < p.length; i += 3) { p[i + 1] *= -1; p[i + 2] *= -1; }
   setOpen(false);
-  splitLive([
-    { geometry: geometryOf(r.lower), name: `${stem}-${names[0]}.stl` },
-    { geometry: geometryOf(r.upper), name: `${stem}-${names[1]}.stl` },
-  ]);
+  // what the cut left loose is a model of its own, or it would hang where it was
+  splitLive([r.loose.lower, r.loose.upper].flatMap((list, k) => list.map((p, i) => (
+    { geometry: geometryOf(p), name: `${stem}-${names[k]}${list.length > 1 ? `-${i + 1}` : ''}.stl` }))));
 }
 
 // --------------------------------------------------------------- the controls

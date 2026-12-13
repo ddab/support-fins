@@ -692,6 +692,7 @@ export default {
   "The skirt is thinner, or left out, where the other half gets wider past the cut.": "在另一半过切口后变宽的地方，裙边会变薄或省略。",
   "Colours and slicer settings from the file don’t carry over to the halves.": "文件中的颜色和切片设置不会保留到两半。",
   "Split {name} in two": "已将 {name} 拆成两半",
+  "Split {name} into {n} pieces": "已将 {name} 拆成 {n} 块",
   "Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.": "将零件切成两半以便重新粘合。其中一半带一圈薄裙边，用于对齐另一半。",
   "Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.": "或点击零件：点击与切面平行的平面时，切面与该面齐平；点击其他位置则切在所点的层。",
   "Skirt on": "裙边所在",

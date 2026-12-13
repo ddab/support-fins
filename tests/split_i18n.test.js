@@ -29,6 +29,7 @@ const KEYS = {
   ],
   'web/ui/plates.js': [
     'Split {name} in two',
+    'Split {name} into {n} pieces',
   ],
   'web/index.html': [
     'Cut off',

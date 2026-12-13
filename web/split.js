@@ -18,7 +18,8 @@
  * hollow is any bore, and any space whose walls face each other: between the two walls a
  * box or tube leaves when cut lengthwise, or the trough of a channel. (A trough is open to
  * the outside, so OUTSIDE follows it as well, unless its walls are joined both above and
- * below the cut, as a tube's are: two things standing side by side are not.) Either way it
+ * below the cut, as a tube's are: two things standing side by side are not. In the same way
+ * it goes round what stands inside the part but is a piece of its own once cut.) Either way it
  * follows what the two halves share at the cut, so a cut flush with a ledge puts it round
  * what stands on the ledge. Pure geometry, no DOM: positions in print space, Z up. The booleans
  * are Manifold's (cut.js), which needs a closed solid.
@@ -66,7 +67,10 @@ export async function solidOf(positions) {
  * is how many it crosses, `area` [x0, y0, x1, y1] where the one cut off is, and `tall` how
  * high the two come out; `cutOff` is which of them it is, 'lower' or 'upper'.
  *
- * Returns { lower, upper, skirt, kept, none } -- triangle soups, the share of the skirt that
+ * `loose` has the same halves piece by piece, { lower: [...], upper: [...] }, the biggest
+ * first: a cut that takes off what held several things together leaves them apart.
+ *
+ * Returns { lower, upper, loose, skirt, kept, none } -- triangle soups, the share of the skirt that
  * could stand, and why none of an inside one could: 'solid' (nothing hollow at the cut) or
  * 'narrow' (too tight to line), or 'masked' -- or { why }: 'miss' (nothing on one side of the cut).
  */
@@ -105,14 +109,17 @@ export async function splitSolid(solid, turn, at, opts = {}) {
     const h = halves(own), { lower, upper } = h;
     if (h.miss) return { why: 'miss' };
     const skirt = plain ? null : masked(CrossSection, own, seamOf(M, own, h, at, o), at, o);
-    let joined = lower;
+    // each half shell by shell, less the films microns thick that joining the skirt leaves
+    // loose beside a wall it was trimmed along
+    let low = shellsOf(own, lower), seam = null;
     if (skirt?.solid) {
-      joined = own(own(lower.add(skirt.solid)).simplify(SPLIT.weld));
-      // films microns thick, loose beside a wall the skirt was trimmed along
-      const all = joined.decompose().map(own), sound = all.filter((m) => m.volume() > SPLIT.film ** 2);
-      if (sound.length < all.length) joined = own(M.Manifold.compose(sound));
+      low = shellsOf(own, own(own(lower.add(skirt.solid)).simplify(SPLIT.weld))).filter((s) => Math.abs(s.v) > SPLIT.film ** 2);
+      seam = [at - height - 5 * (o.clearance + o.thick), at + height + 1];
     }
-    return { lower: soup(joined, skirt?.solid && [at - height - 5 * (o.clearance + o.thick), at + height + 1]), upper: soup(upper), skirt: soup(skirt?.solid), kept: skirt?.kept ?? 1, none: skirt?.none ?? null, cutOff: h.cutOff ?? null };
+    const pieces = (shells, seam) => looseOf(own, shells).map((p) => join(p.map((s) => soup(s.m, seam))));
+    const loose = { lower: pieces(low, seam), upper: pieces(shellsOf(own, upper)) };
+    const whole = { lower: join(loose.lower), upper: join(loose.upper) };
+    return { ...whole, loose, skirt: soup(skirt?.solid), kept: skirt?.kept ?? 1, none: skirt?.none ?? null, cutOff: h.cutOff ?? null };
   } catch (e) {
     forgetSplit();          // it may be half made
     throw e;
@@ -166,7 +173,7 @@ function facing(v, edge) {
  * the cut share -- and the space beside it the skirt may use: { ref, allow, all }, `all` a
  * square round everything; `inner` says an outside skirt leaves walls in the middle bare. Or { none } (splitSolid).
  */
-function lineOf(CrossSection, own, round, low, up, joined, { out, side }) {
+function lineOf(CrossSection, own, round, low, up, joined, { out, side, clearance }) {
   const empty = () => { const q = own(CrossSection.square([1, 1])); return own(q.subtract(q)); };
   const some = (list) => (list.length ? own(CrossSection.union(list)) : empty());
   const pieces = (cs) => (cs.isEmpty() ? [] : cs.decompose().map(own));
@@ -196,11 +203,29 @@ function lineOf(CrossSection, own, round, low, up, joined, { out, side }) {
   if (side === 'inside' && hollow.isEmpty()) return { none: tight.length ? 'narrow' : 'solid' };
   const allow = side === 'inside' ? hollow
     : own(side === 'both' ? air.subtract(shut) : own(air.subtract(snug([...bores, ...between]))).subtract(shut));
-  // walls an outside skirt passes by: those between one closed space and another, or
-  // standing in one
-  const shutIn = [...bores, ...between];
-  const inner = side === 'outside' && (shutIn.length > 1 || shutIn.some((v) => v.numContour() > 1));
-  return { ref, allow, all, inner };
+  if (side !== 'outside') return { ref, allow, all, inner: false };
+  // What stands in a closed space without being one thing with the wall round it, both above
+  // the cut and below, is a piece of its own there, and its outside is the part's too.
+  const shutIn = [...bores, ...between], wide = (w) => { const b = w.bounds(); return (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]); };
+  const rings = [], done = new Set();
+  for (const v of bores) {
+    if (v.numContour() < 2) continue;
+    const near = round(v, 5e-3), by = walls.filter((w) => !own(w.intersect(near)).isEmpty()).sort((a, b) => wide(b) - wide(a));
+    for (const w of by.slice(1)) {
+      if (joined([by[0], w])) continue;
+      // held off the walls beside it, or the skirt would glue the two together
+      const ring = own(round(w, out + 0.02).intersect(snug([v])));
+      rings.push(own(ring.subtract(round(some(by.filter((x) => x !== w)), clearance))));
+      done.add(w);
+    }
+  }
+  // walls it still passes by: those between one closed space and another, or standing in one
+  const inner = walls.some((w) => {
+    if (done.has(w)) return false;
+    const near = round(w, 5e-3), on = shutIn.filter((v) => !own(v.intersect(near)).isEmpty());
+    return on.length > 1 || on.some((v) => v.numContour() > 1 && !own(round(v, 5e-3).hull().subtract(own(w.hull()))).isEmpty());
+  });
+  return { ref, allow: rings.length ? own(own(allow.add(some(rings))).subtract(shut)) : allow, all, inner };
 }
 
 /** What the part is in on either side of the cut, each piece with its outline there:
@@ -209,6 +234,37 @@ function sidesOf(own, part, lower, at, gap) {
   const z = at + Math.max(gap, SPLIT.film) + 1e-3;
   const list = (m, z) => m.decompose().map(own).map((m) => ({ m, cs: own(m.slice(z)) })).filter((p) => p.cs.area() > 0.1);
   return { up: list(own(part.trimByPlane([0, 0, 1], at)), z), low: list(lower, at - 1e-3) };
+}
+
+/** The closed surfaces `m` is made of, { m, v }, `v` its volume: below 0 for a space closed
+ *  off inside, which is inside out. (Manifold.compose would lose those: join the soups.) */
+const shellsOf = (own, m) => m.decompose().map(own).map((m) => ({ m, v: m.volume() }));
+
+/** `shells` (shellsOf) as separate pieces, the biggest first, each a list: a closed-off space
+ *  goes with the piece it is in, and crumbs with the biggest. */
+function looseOf(own, shells) {
+  const big = (s) => s.v > SPLIT.crumb ** 3;
+  const pieces = shells.filter(big).sort((a, b) => b.v - a.v).map((s) => [s]);
+  if (pieces.length < 2) return [shells];
+  for (const s of shells) {
+    if (big(s)) continue;
+    let home = pieces[0];
+    if (s.v < 0) {
+      const [x, y, z] = s.m.getMesh().vertProperties;
+      home = pieces.filter(([p]) => nearness(own(p.m.slice(z)), [x, y])[0] === 0).pop() ?? home;
+    }
+    home.push(s);
+  }
+  return pieces;
+}
+
+/** Triangle soups as one. */
+function join(soups) {
+  if (soups.length === 1) return soups[0];
+  const all = new Float32Array(soups.reduce((n, p) => n + p.length, 0));
+  let n = 0;
+  for (const p of soups) { all.set(p, n); n += p.length; }
+  return all;
 }
 
 /** How near [x, y] is to outline `cs`, for picking between them: on its wall first, then
@@ -293,7 +349,7 @@ function seamOf({ Manifold, CrossSection }, own, { part, lower, upper, sides, up
   // just off the cut: a face lying exactly in it has no one outline there
   const up = ups ?? own(part.slice(at + Math.max(gap, SPLIT.film) + 1e-3)), low = lows ?? own(part.slice(at - 1e-3));
   const joined = (walls) => [sides.up, sides.low].every((side) => side.some((p) => walls.every((w) => !own(w.intersect(p.cs)).isEmpty())));
-  const line0 = lineOf(CrossSection, own, round, low, up, joined, { out, side });
+  const line0 = lineOf(CrossSection, own, round, low, up, joined, { out, side, clearance });
   const { ref, all, inner, none } = line0;
   if (none || ref.isEmpty()) return { full: null, none };
   // one piece with the skirt on it has the rest of the part beside it, under the cut as well

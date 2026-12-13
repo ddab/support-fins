@@ -676,6 +676,7 @@ export default {
   "The skirt is thinner, or left out, where the other half gets wider past the cut.": "Die Schürze ist dünner oder fehlt, wo die andere Hälfte hinter dem Schnitt breiter wird.",
   "Colours and slicer settings from the file don’t carry over to the halves.": "Farben und Slicer-Einstellungen aus der Datei werden nicht auf die Hälften übernommen.",
   "Split {name} in two": "{name} in zwei Hälften geteilt",
+  "Split {name} into {n} pieces": "{name} in {n} Teile geteilt",
   "Cuts the part in two to glue back together. One half gets a thin skirt that lines the other up.": "Schneidet das Teil in zwei Hälften zum Zusammenkleben. Eine Hälfte bekommt eine dünne Schürze, die die andere ausrichtet.",
   "Or click the part: a flat face square to the cut puts it flush with that face, anywhere else at the layer you click.": "Oder klicke auf das Teil: Auf einer ebenen Fläche quer zur Schnittrichtung liegt der Schnitt bündig mit ihr, sonst auf der angeklickten Schicht.",
   "Skirt on": "Schürze an",
