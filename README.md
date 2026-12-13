@@ -422,8 +422,11 @@ halves are laid with the cut level and the skirt pointing up, so it prints witho
 **Skirt on** picks the half that carries it: bottom or top, left or right, front or back.
 **Skirt side** puts it round the **outside**; **inside**, lining the hollow so the outside
 stays clean; or **both**. Outside goes all round each of several things standing side by
-side, and follows walls set back behind a gap that opens to the outside, but not walls and holes closed off in the middle of the part: pick **both** for
-those.
+side, and round anything inside the part that the cut makes a piece of its own, such as a
+bowl hanging in an enclosure. It follows walls set back behind a gap that opens to the
+outside, but not walls and holes closed off in the middle of the part: pick **both** for
+those. The skirt needs its own height of wall above the cut: closer than that under a lid,
+it is left out where it would run into it.
 
 The skirt doesn't have to go all the way round. **Skirt** sets where you start: **All
 round**, or **Brush on**, with none until you put it there (on any wall: it sets **Skirt
